@@ -3,6 +3,19 @@
 All notable changes to **HA Percyta**. German version: [CHANGELOG_de.md](CHANGELOG_de.md).
 Older versions: see the [GitHub releases](https://github.com/jayjojayson/HA_Percyta/releases).
 
+## v1.2.7
+
+Preparation for Home Assistant 2026.12 and 2027.6 – no new features.
+
+### 🔧 Changes
+- **Supervisor API without the deprecated token:** since Supervisor 2026.12, Home Assistant shows the repair *Deprecated use of the Supervisor API token* when something calls the Supervisor API over the network with `SUPERVISOR_TOKEN` – this stops working in Home Assistant 2027.6. HA Percyta read apps, host info, disk usage and backups that way. It now uses the Supervisor socket (`SUPERVISOR_SOCKET`) without a token, like Home Assistant itself; only older versions without the socket use the previous way. After updating and restarting, the repair should not come back – if it is still listed, you can dismiss it.
+- **No more deprecation warning for devices:** since Home Assistant 2026.10, reading `DeviceEntry.config_entries` is deprecated and logs a warning for custom integrations (removal in 2027.10). HA Percyta read it for every device on every scan (check for orphaned devices). It now uses `config_entry_id`; only composite devices and older Home Assistant versions still use `config_entries`.
+- **Link menu:** the shortcut to the single device of an integration also uses `config_entry_id` (with a fallback for older versions).
+
+### ⚠️ Notes
+- **Restart Home Assistant after updating** and reload the browser window.
+- Works with older Home Assistant versions as before – nothing else changes.
+
 ## v1.2.6
 
 ### ✨ New

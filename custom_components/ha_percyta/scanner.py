@@ -47,6 +47,59 @@ from .system import (
 _LOGGER = logging.getLogger(__name__)
 
 SUPERVISOR_URL = "http://supervisor"
+SUPERVISOR_SOCKET_ENV = "SUPERVISOR_SOCKET"
+
+
+def _has_supervisor() -> bool:
+    return bool(os.environ.get(SUPERVISOR_SOCKET_ENV) or os.environ.get("SUPERVISOR_TOKEN"))
+
+
+class _Supervisor:
+    """Lesender Zugang zur Supervisor-API.
+
+    Seit Supervisor 2026.12 ist der Aufruf über das Netzwerk mit ``SUPERVISOR_TOKEN``
+    veraltet (Reparatur-Meldung „Veraltete Verwendung des Supervisor-API-Tokens“,
+    Wegfall mit Home Assistant 2027.6). Bevorzugt wird deshalb der Unix-Socket aus
+    ``SUPERVISOR_SOCKET`` – ohne Token, wie Home Assistant selbst. Nur ältere
+    Versionen ohne Socket nutzen den bisherigen Weg.
+    """
+
+    def __init__(self, hass: HomeAssistant) -> None:
+        self._hass = hass
+        self._socket = os.environ.get(SUPERVISOR_SOCKET_ENV)
+        self._token = os.environ.get("SUPERVISOR_TOKEN")
+        self._session: aiohttp.ClientSession | None = None
+
+    @property
+    def available(self) -> bool:
+        return bool(self._socket or self._token)
+
+    async def __aenter__(self) -> _Supervisor:
+        return self
+
+    async def __aexit__(self, *exc: object) -> None:
+        if self._session is not None:
+            await self._session.close()
+            self._session = None
+
+    async def get(self, path: str, *, params: dict[str, Any] | None = None, seconds: int = 15) -> dict[str, Any]:
+        """JSON-Antwort für ``path`` (z. B. ``/addons``)."""
+        timeout = aiohttp.ClientTimeout(total=seconds)
+        if self._socket:
+            if self._session is None:
+                self._session = aiohttp.ClientSession(connector=aiohttp.UnixConnector(path=self._socket))
+            async with self._session.get(f"http://localhost{path}", params=params, timeout=timeout) as resp:
+                payload = await resp.json()
+        elif self._token:
+            session = async_get_clientsession(self._hass)
+            async with session.get(
+                f"{SUPERVISOR_URL}{path}", headers={"Authorization": f"Bearer {self._token}"},
+                params=params, timeout=timeout,
+            ) as resp:
+                payload = await resp.json()
+        else:
+            return {}
+        return payload if isinstance(payload, dict) else {}
 
 # Helfer-Domains (über die Oberfläche angelegte Hilfsentitäten).
 HELPER_DOMAINS = (
@@ -382,7 +435,7 @@ class HAPercytaScanner:
             "generated_at": datetime.now(timezone.utc).isoformat(),
             "app_version": VERSION,
             "ha_version": self.hass.config.as_dict().get("version", "unknown"),
-            "is_supervisor": bool(os.environ.get("SUPERVISOR_TOKEN")),
+            "is_supervisor": _has_supervisor(),
             "integrations": integrations,
             "addons": addons,
             "custom_cards": custom_cards,
@@ -625,22 +678,16 @@ class HAPercytaScanner:
         Nutzt ``/host/disks/default/usage`` (falls verfügbar) und liefert die
         Belegung je Kategorie (System, Add-on-Daten, Medien, Backups …).
         """
-        token = os.environ.get("SUPERVISOR_TOKEN")
-        if not token:
+        sv = _Supervisor(self.hass)
+        if not sv.available:
             return {}
-
-        session = async_get_clientsession(self.hass)
-        headers = {"Authorization": f"Bearer {token}"}
         self._addon_sizes = {}
+        async with sv:
+            return await self._disk_categories(sv)
 
+    async def _disk_categories(self, sv: _Supervisor) -> dict[str, Any]:
         async def _fetch(params: dict[str, Any] | None, seconds: int) -> dict[str, Any]:
-            async with session.get(
-                f"{SUPERVISOR_URL}/host/disks/default/usage",
-                headers=headers,
-                params=params,
-                timeout=aiohttp.ClientTimeout(total=seconds),
-            ) as resp:
-                payload = await resp.json()
+            payload = await sv.get("/host/disks/default/usage", params=params, seconds=seconds)
             result = payload.get("data")
             return result if isinstance(result, dict) else {}
 
@@ -697,18 +744,12 @@ class HAPercytaScanner:
 
     async def _scan_host_disk(self) -> dict[str, Any]:
         """Datenträger-Belegung über die Supervisor-Host-API (falls vorhanden)."""
-        token = os.environ.get("SUPERVISOR_TOKEN")
-        if not token:
+        sv = _Supervisor(self.hass)
+        if not sv.available:
             return {}
-
-        session = async_get_clientsession(self.hass)
-        headers = {"Authorization": f"Bearer {token}"}
-        timeout = aiohttp.ClientTimeout(total=15)
         try:
-            async with session.get(
-                f"{SUPERVISOR_URL}/host/info", headers=headers, timeout=timeout
-            ) as resp:
-                payload = await resp.json()
+            async with sv:
+                payload = await sv.get("/host/info")
             data = payload.get("data", {})
         except Exception as err:  # noqa: BLE001
             _LOGGER.debug("Supervisor-Host-Info nicht ladbar: %s", err)
@@ -993,17 +1034,12 @@ class HAPercytaScanner:
 
     async def _backup_from_supervisor(self) -> dict[str, Any]:
         """Backups über die Supervisor-API (Fallback)."""
-        token = os.environ.get("SUPERVISOR_TOKEN")
-        if not token:
+        sv = _Supervisor(self.hass)
+        if not sv.available:
             return {}
-        session = async_get_clientsession(self.hass)
         try:
-            async with session.get(
-                f"{SUPERVISOR_URL}/backups",
-                headers={"Authorization": f"Bearer {token}"},
-                timeout=aiohttp.ClientTimeout(total=15),
-            ) as resp:
-                payload = await resp.json()
+            async with sv:
+                payload = await sv.get("/backups")
             raw = (payload.get("data") or {}).get("backups") or []
         except Exception as err:  # noqa: BLE001
             _LOGGER.debug("Backups (Supervisor) nicht lesbar: %s", err)
@@ -1050,21 +1086,17 @@ class HAPercytaScanner:
     # Add-ons (Supervisor)
     # ------------------------------------------------------------------ #
     async def _scan_addons(self) -> list[dict[str, Any]]:
-        token = os.environ.get("SUPERVISOR_TOKEN")
-        if not token:
+        sv = _Supervisor(self.hass)
+        if not sv.available:
             _LOGGER.debug("Kein Supervisor gefunden – Add-on-Scan übersprungen")
             return []
+        async with sv:
+            return await self._addons_via(sv)
 
-        session = async_get_clientsession(self.hass)
-        headers = {"Authorization": f"Bearer {token}"}
-        timeout = aiohttp.ClientTimeout(total=30)
+    async def _addons_via(self, sv: _Supervisor) -> list[dict[str, Any]]:
         addons: list[dict[str, Any]] = []
-
         try:
-            async with session.get(
-                f"{SUPERVISOR_URL}/addons", headers=headers, timeout=timeout
-            ) as resp:
-                payload = await resp.json()
+            payload = await sv.get("/addons", seconds=30)
             installed = payload.get("data", {}).get("addons", [])
         except Exception as err:  # noqa: BLE001
             _LOGGER.warning("Add-on-Liste konnte nicht geladen werden: %s", err)
@@ -1076,17 +1108,12 @@ class HAPercytaScanner:
             stats: dict[str, Any] = {}
             if slug:
                 try:
-                    async with session.get(
-                        f"{SUPERVISOR_URL}/addons/{slug}/info",
-                        headers=headers,
-                        timeout=timeout,
-                    ) as resp:
-                        detail = await resp.json()
+                    detail = await sv.get(f"/addons/{slug}/info", seconds=30)
                     info = detail.get("data", addon) or addon
                 except Exception as err:  # noqa: BLE001
                     _LOGGER.debug("Add-on-Detail %s nicht ladbar: %s", slug, err)
 
-                stats = await self._addon_stats(session, headers, timeout, slug)
+                stats = await self._addon_stats(sv, slug)
 
             built = self._build_addon(info)
             built["stats"] = stats
@@ -1098,21 +1125,10 @@ class HAPercytaScanner:
         ))
         return addons
 
-    async def _addon_stats(
-        self,
-        session,
-        headers: dict[str, str],
-        timeout,
-        slug: str,
-    ) -> dict[str, Any]:
+    async def _addon_stats(self, sv: _Supervisor, slug: str) -> dict[str, Any]:
         """Laufzeit-Ressourcen eines Add-ons (CPU/RAM) über die Supervisor-API."""
         try:
-            async with session.get(
-                f"{SUPERVISOR_URL}/addons/{slug}/stats",
-                headers=headers,
-                timeout=timeout,
-            ) as resp:
-                payload = await resp.json()
+            payload = await sv.get(f"/addons/{slug}/stats", seconds=30)
             data = payload.get("data", {})
         except Exception as err:  # noqa: BLE001
             _LOGGER.debug("Add-on-Stats %s nicht ladbar: %s", slug, err)

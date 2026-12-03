@@ -3325,7 +3325,9 @@ class HaPercytaPanel extends HTMLElement {
       else if (path.startsWith("/config/devices/dashboard")) ex.push({ icon: "🔢", label: this._t("lm_entities_list"), path: `/config/entities?historyBack=1&config_entry=${ce[1]}` });
       if (ctx && ctx.domain) ex.push({ icon: "🧩", label: lbl("/config/integrations/integration/x"), path: `/config/integrations/integration/${ctx.domain}` });
       // Genau ein Gerät / eine Entität → direkt öffnen (aus den Registern im Browser).
-      const devs = Object.values((this._hass && this._hass.devices) || {}).filter((dv) => (dv.config_entries || []).includes(entry));
+      // config_entry_id ab HA 2026.10; ältere Versionen nur config_entries.
+      const devs = Object.values((this._hass && this._hass.devices) || {})
+        .filter((dv) => (dv.config_entry_id ? [dv.config_entry_id] : (dv.config_entries || [])).includes(entry));
       if (devs.length === 1) {
         const dv = devs[0];
         ex.unshift({ icon: "📟", label: `${lbl("/config/devices/device/x")} · ${dv.name_by_user || dv.name || dv.id}`, path: "/config/devices/device/" + dv.id });

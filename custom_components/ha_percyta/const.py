@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 DOMAIN = "ha_percyta"
-VERSION = "1.2.6"
+VERSION = "1.2.7"
 
 # Konfigurations-/Options-Keys
 CONF_OUTPUT_DIR = "output_dir"

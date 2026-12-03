@@ -1274,6 +1274,24 @@ def _db_findings(data: dict[str, Any]) -> list[dict[str, Any]] | None:
     return findings
 
 
+def _device_entry_ids(device: Any) -> list[str]:
+    """Config-Entries eines Geräts.
+
+    Seit Home Assistant 2026.10 ist ``DeviceEntry.config_entries`` veraltet (Warnung im Log,
+    Wegfall 2027.10) – ein Gerät gehört genau zu ``config_entry_id``. Nur zusammengesetzte
+    Geräte (``is_composite_device``) und ältere Versionen ohne ``config_entry_id`` nutzen
+    weiter ``config_entries``.
+    """
+    if not getattr(device, "is_composite_device", False):
+        try:
+            entry_id = device.config_entry_id
+        except AttributeError:
+            pass  # ältere Home-Assistant-Version
+        else:
+            return [entry_id] if entry_id else []
+    return list(getattr(device, "config_entries", None) or [])
+
+
 def _device_findings(hass: HomeAssistant, ctx: _Ctx | None = None) -> list[dict[str, Any]]:
     """Geräte, deren Integration (Config-Entry) es nicht mehr gibt."""
     dev_reg = dr.async_get(hass)
@@ -1284,7 +1302,7 @@ def _device_findings(hass: HomeAssistant, ctx: _Ctx | None = None) -> list[dict[
             counts[ent.device_id] = counts.get(ent.device_id, 0) + 1
     items = []
     for device in list(dev_reg.devices.values()):
-        entries = list(getattr(device, "config_entries", None) or [])
+        entries = _device_entry_ids(device)
         if not entries:
             continue
         if any(hass.config_entries.async_get_entry(e) is not None for e in entries):
