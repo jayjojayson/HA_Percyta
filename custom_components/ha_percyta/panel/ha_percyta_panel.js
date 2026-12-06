@@ -27,7 +27,7 @@ const STR = {
     dl_md_title: "Als Markdown herunterladen", dl_html_title: "Als HTML herunterladen",
     rescan: "Neu scannen", scanning: "Scanne …", sidebar_toggle: "Seitenleiste ein-/ausblenden",
     to_top: "Nach oben", loading: "Lade Report …", load_error: "Fehler beim Laden: ",
-    no_result: "Noch kein Scan-Ergebnis vorhanden.", press_rescan: "Bitte oben auf 'Neu scannen' drücken.",
+    no_result: "Noch kein Scan-Ergebnis vorhanden.", press_rescan: "Der erste Scan startet automatisch, sobald Home Assistant fertig gestartet ist – oder oben auf „Neu scannen“ drücken.", first_scan_run: "Der erste Scan läuft – das Ergebnis erscheint gleich von selbst.",
     as_of: "Stand: ", new_since: "🆕 {n} neu seit letztem Scan",
     k_integrations: "Integrationen", k_devices: "Geräte", k_entities: "Entitäten", k_apps: "Apps",
     k_cards: "Custom Cards", k_blueprints: "Blueprints", k_users: "Benutzer", k_tokens: "Tokens",
@@ -113,7 +113,7 @@ const STR = {
     dl_md_title: "Download as Markdown", dl_html_title: "Download as HTML",
     rescan: "Rescan", scanning: "Scanning …", sidebar_toggle: "Toggle sidebar",
     to_top: "Back to top", loading: "Loading report …", load_error: "Error loading: ",
-    no_result: "No scan result yet.", press_rescan: "Please press 'Rescan' above.",
+    no_result: "No scan result yet.", press_rescan: "The first scan starts automatically as soon as Home Assistant has finished starting – or press “Rescan” above.", first_scan_run: "The first scan is running – the result appears by itself in a moment.",
     as_of: "As of: ", new_since: "🆕 {n} new since last scan",
     k_integrations: "Integrations", k_devices: "Devices", k_entities: "Entities", k_apps: "Apps",
     k_cards: "Custom Cards", k_blueprints: "Blueprints", k_users: "Users", k_tokens: "Tokens",
@@ -745,7 +745,12 @@ const XSTR = {
     db_t_replace: "🔁 Entität ersetzen", db_t_replace_t: "Neues Gerät übernimmt Verlauf und Statistik des alten",
     db_t_rename: "✏️ Umbenennen", db_t_purge: "🗑️ Daten löschen", db_t_backup: "💾 Sicherungen", db_t_log: "📜 Protokoll",
     db_row_menu: "Aktionen", db_orphans: "🧟 Datenleichen (Daten ohne Entität)", db_orphans_hint: "Entitäts-IDs mit Verlauf oder Statistik in der Datenbank, die es in Home Assistant nicht mehr gibt. Typisch nach Gerätetausch, Umbenennung oder Löschen.",
-    db_orphans_none: "Keine Datenleichen gefunden. 🎉", db_sel_delete: "🗑️ Ausgewählte löschen", db_sel_n: "{n} ausgewählt",
+    db_orphans_none: "Keine Datenleichen gefunden. 🎉",
+    dbo_ok_t: "Gewollt – diese Entität kommt wieder (z. B. wenn ihre Integration sie zeitweise löscht). Zählt dann nicht mehr als Datenleiche.",
+    dbo_unok_t: "Markierung aufheben – zählt wieder als Datenleiche", dbo_show_ok: "Gewollte anzeigen ({n})", dbo_hide_ok: "Gewollte ausblenden",
+    dbo_ok_note: "✓ markiert eine Datenleiche als gewollt (z. B. Entitäten, die ihre Integration zeitweise löscht) – sie zählt dann nicht mehr mit.",
+    dbo_all_ok: "✓ Alle Datenleichen sind als gewollt markiert.", dbo_col: "Gewollt",
+    dbo_pv_hint: "✓ in der Spalte „Gewollt“: Die Datenleiche wird nicht gelöscht, sondern als gewollt markiert (z. B. Entitäten, die ihre Integration zeitweise löscht) – sie fällt aus der Auswahl und zählt nicht mehr mit. Zurücknehmen unter Datenbank → 🧟 Datenleichen → „Gewollte anzeigen“.", db_sel_delete: "🗑️ Ausgewählte löschen", db_sel_n: "{n} ausgewählt",
     th_states: "Zustände", th_stats: "Statistik",
     dlg_close: "Schließen", dlg_cancel: "Abbrechen", dlg_run: "Ausführen",
     dlg_running: "Wird ausgeführt … (inkl. Sicherung, das kann einige Minuten dauern)", dlg_done: "✔ Erledigt",
@@ -1034,6 +1039,11 @@ const XSTR = {
     jl_bk_replaced: "♻️ {n} vorhandene Percyta-Kopie(n) gelöscht, um Platz zu schaffen",
     dlg_bk_replace: "Vorhandene Percyta-Kopie ersetzen (die alte Kopie wird erst gelöscht – spart Speicher)",
     bk_space: "Datenbank {db} · benötigt {need} · frei {free}",
+    bk_space_left: "Datenbank {db} · benötigt {need} · frei {free} (+ {left} durch Reste abgebrochener Kopien, die eine neue Kopie zuerst löscht)",
+    bk_left_t: "⚠️ Reste abgebrochener Kopien belegen {s}",
+    bk_none_left: "Keine vollständige Kopie vorhanden – nur die Reste oben.",
+    bk_other_t: "Weitere Dateien im Ordner ({n})", bk_other: "Nicht von Percyta angelegt – Percyta löscht oder verändert sie nicht.",
+    bk_left: "Diese Dateien sind keine nutzbare Sicherung: Die Kopie wurde nicht fertig (z. B. Neustart oder Speicher voll während des Kopierens). Sie belegen nur Speicher und können gelöscht werden.",
     bk_space_low: "⚠️ Zu wenig freier Speicher für eine zusätzliche Kopie – empfohlen: „Vorhandene Percyta-Kopie ersetzen“ (ist vorausgewählt).",
     bk_space_none: "⚠️ Der freie Speicher reicht nicht für eine Kopie der Datenbank. Bitte Speicher freigeben (z. B. alte Backups unter Einstellungen → System → Backups löschen) oder ein HA-Backup an einem externen Speicherort erstellen.",
     ns_title: "💾 Nicht genug Speicherplatz für die Sicherung",
@@ -1057,6 +1067,7 @@ const XSTR = {
     fh_note: "Der Status wird nur in HA Percyta gespeichert – in Home Assistant wird dadurch nichts geändert, gelöscht oder abgeschaltet. Ist ein Problem tatsächlich behoben, verschwindet der Befund beim nächsten Scan aus jedem Status und steht unter „Zuletzt behoben“. Mit „Wieder öffnen“ holst du einen Befund jederzeit zurück.",
     cc_pbk: "Letzte Percyta-Sicherung", cc_pbk_d: "Erstellt {a} · {n} Kopie(n), zusammen {s} in /config/ha_percyta_db_backups.",
     cc_pbk_none: "Noch keine Kopie – „Sichern …“ erstellt eine schnelle Kopie der Datenbank-Datei.",
+    cc_pbk_left: "⚠️ Reste abgebrochener Kopien belegen {s} – unter „Sichern …“ löschen.",
     er_kind: "Einordnung", dg_dep_k: "📦 Abhängigkeit", dg_auth_k: "🔐 Anmeldung", dg_net_k: "📡 Erreichbarkeit", dg_tmpl_k: "🧩 Template",
     dg_entity_k: "🏷️ Entität", dg_code_k: "🐞 Programmfehler", dg_setup_k: "⚙️ Einrichtung", dg_fetch_k: "🔄 Datenabruf", dg_custom_k: "🧩 Eigene Integration", dg_generic_k: "❔ Unklar",
     er_title: "❗ Fehler im Detail", er_click: "Für Details, mögliche Ursache und Lösungsvorschläge auf einen Fehler klicken.",
@@ -1220,7 +1231,12 @@ const XSTR = {
     db_t_replace: "🔁 Replace entity", db_t_replace_t: "New device takes over history and statistics of the old one",
     db_t_rename: "✏️ Rename", db_t_purge: "🗑️ Delete data", db_t_backup: "💾 Backups", db_t_log: "📜 Log",
     db_row_menu: "Actions", db_orphans: "🧟 Orphaned data (data without entity)", db_orphans_hint: "Entity IDs with history or statistics in the database that no longer exist in Home Assistant. Typical after replacing a device, renaming or deleting.",
-    db_orphans_none: "No orphaned data found. 🎉", db_sel_delete: "🗑️ Delete selected", db_sel_n: "{n} selected",
+    db_orphans_none: "No orphaned data found. 🎉",
+    dbo_ok_t: "Intended – this entity comes back (e.g. when its integration removes it for a while). It no longer counts as orphaned data.",
+    dbo_unok_t: "Remove the mark – counts as orphaned data again", dbo_show_ok: "Show intended ({n})", dbo_hide_ok: "Hide intended",
+    dbo_ok_note: "✓ marks orphaned data as intended (e.g. entities their integration removes for a while) – it no longer counts.",
+    dbo_all_ok: "✓ All orphaned data is marked as intended.", dbo_col: "Intended",
+    dbo_pv_hint: "✓ in the column “Intended”: the orphaned data is not deleted but marked as intended (e.g. entities their integration removes for a while) – it leaves the selection and no longer counts. Undo under Database → 🧟 Orphaned data → “Show intended”.", db_sel_delete: "🗑️ Delete selected", db_sel_n: "{n} selected",
     th_states: "States", th_stats: "Statistics",
     dlg_close: "Close", dlg_cancel: "Cancel", dlg_run: "Run",
     dlg_running: "Running … (incl. backup, this can take a few minutes)", dlg_done: "✔ Done",
@@ -1506,6 +1522,11 @@ const XSTR = {
     jl_bk_replaced: "♻️ Deleted {n} existing Percyta copy/copies to free space",
     dlg_bk_replace: "Replace the existing Percyta copy (the old copy is deleted first – saves space)",
     bk_space: "Database {db} · needed {need} · free {free}",
+    bk_space_left: "Database {db} · needed {need} · free {free} (+ {left} used by leftovers of interrupted copies, which a new copy deletes first)",
+    bk_left_t: "⚠️ Leftovers of interrupted copies use {s}",
+    bk_none_left: "No complete copy – only the leftovers above.",
+    bk_other_t: "Other files in the folder ({n})", bk_other: "Not created by Percyta – Percyta does not delete or change them.",
+    bk_left: "These files are not a usable backup: the copy did not finish (e.g. a restart or a full disk while copying). They only use space and can be deleted.",
     bk_space_low: "⚠️ Not enough free space for an additional copy – recommended: “Replace the existing Percyta copy” (pre-selected).",
     bk_space_none: "⚠️ There is not enough free space for a copy of the database. Please free up space (e.g. delete old backups under Settings → System → Backups) or create an HA backup to an external location.",
     ns_title: "💾 Not enough space for the backup",
@@ -1529,6 +1550,7 @@ const XSTR = {
     fh_note: "The status is only stored in HA Percyta – nothing is changed, deleted or switched off in Home Assistant. When a problem is actually fixed, the finding disappears from every status with the next scan and is listed under “Recently resolved”. “Reopen” brings a finding back at any time.",
     cc_pbk: "Last Percyta backup", cc_pbk_d: "Created {a} · {n} copy/copies, {s} in total in /config/ha_percyta_db_backups.",
     cc_pbk_none: "No copy yet – “Back up …” creates a quick copy of the database file.",
+    cc_pbk_left: "⚠️ Leftovers of interrupted copies use {s} – delete them under “Back up …”.",
     er_kind: "Category", dg_dep_k: "📦 Dependency", dg_auth_k: "🔐 Login", dg_net_k: "📡 Reachability", dg_tmpl_k: "🧩 Template",
     dg_entity_k: "🏷️ Entity", dg_code_k: "🐞 Code error", dg_setup_k: "⚙️ Setup", dg_fetch_k: "🔄 Data fetch", dg_custom_k: "🧩 Custom integration", dg_generic_k: "❔ Unclear",
     er_title: "❗ Error details", er_click: "Click an error for details, possible cause and suggested fixes.",
@@ -3074,6 +3096,8 @@ class HaPercytaPanel extends HTMLElement {
       .ns-title { font-weight:700; margin-bottom:4px; }
       .ns-box.ok { background:rgba(67,160,71,.08); border-color:rgba(67,160,71,.4); }
       .ns-row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; padding:4px 0; border-bottom:1px solid var(--divider-color); }
+      .bk-other { margin-top:14px; }
+      .bk-left .ns-row span:first-child { word-break:break-all; }
       .ns-row .mono { flex:1; min-width:0; word-break:break-all; }
       .err-table tbody tr { cursor:pointer; }
       .err-table tbody tr:hover { background:rgba(127,127,127,.10); }
@@ -3089,6 +3113,7 @@ class HaPercytaPanel extends HTMLElement {
       .er-go { padding:2px 10px; }
       .est-hl { color:var(--success-color,#43a047); font-weight:600; font-style:normal; }
       .er-btns { display:inline-flex; gap:6px; align-items:center; white-space:nowrap; }
+      tr:has(.dbo-isok) td:not(:last-child) { opacity:.5; }
       .err-table tr:has(.er-acked) td:not(:last-child) { opacity:.5; }
       .er-allacked { padding:8px 2px; }
       .er-message { padding:10px 12px; border-radius:10px; background:var(--secondary-background-color,#2b2b2b); margin-bottom:10px; word-break:break-word; }
@@ -3605,7 +3630,7 @@ class HaPercytaPanel extends HTMLElement {
   // Percyta-Sicherungskopien (Datum, Größe) – für die Kachel „Letzte Percyta-Sicherung“.
   async _loadCopies() {
     const info = await this._ws({ type: "ha_percyta/db_info", ids: [] });
-    const next = info && !info.error ? { sqlite: info.sqlite !== false, copies: info.copies || [] } : null;
+    const next = info && !info.error ? { sqlite: info.sqlite !== false, copies: info.copies || [], leftovers: info.leftovers || [] } : null;
     const changed = JSON.stringify(next) !== JSON.stringify(this._pcopies || null);
     this._pcopies = next;
     if (changed && this._data) this._render();
@@ -3663,6 +3688,7 @@ class HaPercytaPanel extends HTMLElement {
         this._scanDone = null;
         this._scanNew = false;
         clearTimeout(this._scanDoneTimer);
+        if (!(this._data && this._data.data)) { this._scanSt = Object.assign({}, st, { recv: performance.now() }); this._render(); }
       }
       this._scanSt = Object.assign({}, st, { recv: performance.now() });
       if (!this._scanTimer) this._scanTimer = setInterval(() => this._renderScanPill(), 250);
@@ -3672,6 +3698,12 @@ class HaPercytaPanel extends HTMLElement {
     clearInterval(this._scanTimer);
     this._scanTimer = null;
     this._scanSt = null;
+    // Erster Scan fertig (noch kein Ergebnis im Panel): Ergebnis direkt laden.
+    if (prev && prev.running && st.finished && !(this._data && this._data.data)) {
+      this._loadReport();
+      this._renderScanPill();
+      return;
+    }
     // Nur das Ende eines Scans zeigen, den das Panel auch laufen gesehen hat.
     if (prev && prev.running && st.finished) {
       this._scanDone = { ok: st.ok !== false, duration: st.duration };
@@ -4154,7 +4186,8 @@ class HaPercytaPanel extends HTMLElement {
         this._el("div", { class: "empty" }, [
           this._el("div", { style: "font-size:40px;margin-bottom:10px", text: "🛡️" }),
           this._el("div", { text: this._t("no_result") }),
-          this._el("div", { class: "muted", style: "margin-top:6px", text: this._t("press_rescan") }),
+          this._el("div", { class: "muted", style: "margin-top:6px",
+            text: this._t(this._scanSt && this._scanSt.running ? "first_scan_run" : "press_rescan") }),
         ])
       );
       return;
@@ -6341,14 +6374,36 @@ class HaPercytaPanel extends HTMLElement {
     return sel;
   }
 
+  async _orphanOk(ids, ok, btn) {
+    if (btn) btn.disabled = true;
+    const r = await this._ws({ type: "ha_percyta/orphan_ok", ids, ok });
+    if (r && !r.error) await this._loadReport();
+    else if (btn) { btn.disabled = false; btn.textContent = "⚠️ " + this._errText(r); }
+    return r;
+  }
+
   _dbOrphansSection(db) {
     if (!Array.isArray(db.orphans)) return null;
-    const list = db.orphans;
+    // Gewollte Datenleichen (✓) zählen nicht mehr mit; „Gewollte anzeigen“ holt sie zurück in die Liste.
+    const allO = db.orphans;
+    const okN = allO.filter((o) => o.ok).length;
+    const showOk = !!this._dboShowOk && okN > 0;
+    const list = showOk ? allO : allO.filter((o) => !o.ok);
     const sel = (this._orphanSel = this._orphanSel || new Set());
-    Array.from(sel).forEach((i) => { if (!list.some((o) => o.id === i)) sel.delete(i); });
+    Array.from(sel).forEach((i) => { if (!list.some((o) => o.id === i && !o.ok)) sel.delete(i); });
+    const okBar = okN ? (() => {
+      const tg = this._el("button", { class: "vb-btn small", text: showOk ? this._t("dbo_hide_ok") : this._ti("dbo_show_ok", { n: okN }), attrs: { type: "button" } });
+      tg.addEventListener("click", () => { this._dboShowOk = !showOk; this._render(); });
+      return tg;
+    })() : null;
     let body;
-    if (!list.length) {
+    if (!allO.length) {
       body = this._el("div", { class: "empty", text: this._t("db_orphans_none") });
+    } else if (!list.length) {
+      body = this._el("div", {}, [
+        this._el("div", { class: "empty", text: this._t("dbo_all_ok") }),
+        this._el("div", { class: "f-row db-sel-bar" }, [okBar]),
+      ]);
     } else {
       const info = this._el("span", { class: "muted f-sel-info" });
       const del = this._el("button", { class: "vb-btn", text: this._t("db_sel_delete") });
@@ -6363,6 +6418,12 @@ class HaPercytaPanel extends HTMLElement {
       const rows = list.map((o) => {
         const cb = this._el("input", { class: "f-cb", attrs: { type: "checkbox", "data-id": o.id } });
         cb.checked = sel.has(o.id);
+        cb.disabled = !!o.ok;
+        const okBtn = this._el("button", {
+          class: "vb-btn small dbo-okb" + (o.ok ? " dbo-isok" : ""), text: o.ok ? "↺" : "✓",
+          attrs: { type: "button", title: this._t(o.ok ? "dbo_unok_t" : "dbo_ok_t") },
+        });
+        okBtn.addEventListener("click", (ev) => { ev.stopPropagation(); sel.delete(o.id); this._orphanOk([o.id], !o.ok, okBtn); });
         cb.addEventListener("change", () => { if (cb.checked) sel.add(o.id); else sel.delete(o.id); update(); });
         const sum = (o.states || 0) + (o.stats || 0);
         return [
@@ -6371,20 +6432,20 @@ class HaPercytaPanel extends HTMLElement {
           { text: this._fmtInt(o.states), sort: o.states || 0 },
           { text: this._fmtInt(o.stats), sort: o.stats || 0 },
           { node: this._el("div", { class: "bar-cell" }, [this._meter(this._sharePct(sum, maxR), "warn")]), sort: sum, nosrch: true },
-          { node: this._dbRowMenu(o.id), nosrch: true, sort: "" },
+          { node: this._el("span", { class: "er-btns" }, [okBtn, this._dbRowMenu(o.id)]), nosrch: true, sort: "" },
         ];
       });
       const table = this._table(["", this._t("th_entity"), this._t("th_states"), this._t("th_stats"), this._t("th_share"), ""], rows,
         { sortIdx: 4, sortDir: "desc", memKey: "db-orphans", cols: [{ cls: "f-check", nosort: true }, {}, {}, {}, {}, { cls: "f-go", nosort: true }] });
       all.addEventListener("click", () => {
-        table.querySelectorAll("tbody tr:not([hidden]) input.f-cb").forEach((cb) => { cb.checked = true; sel.add(cb.dataset.id); });
+        table.querySelectorAll("tbody tr:not([hidden]) input.f-cb:not(:disabled)").forEach((cb) => { cb.checked = true; sel.add(cb.dataset.id); });
         update();
       });
       none.addEventListener("click", () => { sel.clear(); table.querySelectorAll("input.f-cb").forEach((cb) => { cb.checked = false; }); update(); });
       update();
       body = this._el("div", {}, [
-        this._el("div", { class: "hint-line", text: this._t("db_orphans_hint") }),
-        this._el("div", { class: "f-row db-sel-bar" }, [all, none, info, del]),
+        this._el("div", { class: "hint-line", text: this._t("db_orphans_hint") + " " + this._t("dbo_ok_note") }),
+        this._el("div", { class: "f-row db-sel-bar" }, [all, none, info, del, okBar]),
         table,
       ]);
     }
@@ -6488,7 +6549,7 @@ class HaPercytaPanel extends HTMLElement {
     return (est.states ? x.states || 0 : 0) + (est.short ? x.stats_short || 0 : 0) + (est.long ? x.stats_long || 0 : 0);
   }
 
-  _previewTable(info, ids, est) {
+  _previewTable(info, ids, est, onOk) {
     const rows = ids.map((id) => {
       const x = (info && info.ids && info.ids[id]) || {};
       const st = x.state;
@@ -6505,10 +6566,20 @@ class HaPercytaPanel extends HTMLElement {
         const b = this._estRows(x, est) * est.bpr;
         row.push({ text: b ? (est.partial ? "≤ " : "≈ ") + this._fmtBytes(b) : "—", sort: b });
       }
+      if (onOk) {
+        // Datenleiche (weder Zustand noch Registry): als gewollt markieren statt löschen.
+        let node = this._el("span", {});
+        if (!st && !x.registry) {
+          node = this._el("button", { class: "vb-btn small dbo-okb", text: "✓", attrs: { type: "button", title: this._t("dbo_ok_t") } });
+          node.addEventListener("click", (ev) => { ev.stopPropagation(); onOk(id, node); });
+        }
+        row.push({ node, nosrch: true, sort: "" });
+      }
       return row;
     });
     const heads = [this._t("th_entity"), this._t("dlg_pv_entity"), this._t("dlg_pv_states"), this._t("dlg_pv_stats"), this._t("dlg_pv_range")];
     if (est) heads.push(this._t("dlg_pv_size"));
+    if (onOk) heads.push(this._t("dbo_col"));
     const saved = this._search;
     this._search = "";
     const t = this._table(heads, rows, { memKey: "dlg-preview" + (est ? "-est" : "") });
@@ -6555,12 +6626,42 @@ class HaPercytaPanel extends HTMLElement {
     const sp = info && info.space;
     if (!sp || sp.free == null || sp.needed == null) return null;
     const copiesSize = ((info && info.copies) || []).reduce((a, c) => a + (c.size || 0), 0);
+    // Reste abgebrochener Kopien räumt eine neue Kopie zuerst weg – ihr Platz zählt als frei werdend.
+    const left = sp.leftovers || 0;
     return {
-      fitsNew: sp.free >= sp.needed,
-      fitsReplace: sp.free + copiesSize >= sp.needed,
+      fitsNew: sp.free + left >= sp.needed,
+      fitsReplace: sp.free + left + copiesSize >= sp.needed,
       copiesSize,
-      text: this._ti("bk_space", { db: this._fmtBytes(sp.db_size), need: this._fmtBytes(sp.needed), free: this._fmtBytes(sp.free) }),
+      text: left
+        ? this._ti("bk_space_left", { db: this._fmtBytes(sp.db_size), need: this._fmtBytes(sp.needed), free: this._fmtBytes(sp.free), left: this._fmtBytes(left) })
+        : this._ti("bk_space", { db: this._fmtBytes(sp.db_size), need: this._fmtBytes(sp.needed), free: this._fmtBytes(sp.free) }),
     };
+  }
+
+  // Reste abgebrochener Kopien (*.db.part …): keine Sicherung, belegen aber Speicher – anzeigen und löschbar machen.
+  _leftoverBox(leftovers, after) {
+    if (!leftovers || !leftovers.length) return null;
+    const total = leftovers.reduce((a, x) => a + (x.size || 0), 0);
+    const box = this._el("div", { class: "dlg-warn bk-left" }, [
+      this._el("div", { class: "ns-title", text: this._ti("bk_left_t", { s: this._fmtBytes(total) }) }),
+      this._el("div", { class: "small", style: "line-height:1.5", text: this._t("bk_left") }),
+    ]);
+    leftovers.forEach((x) => {
+      const del = this._el("button", { class: "vb-btn small", text: this._t("bk_delete"), attrs: { type: "button" } });
+      del.addEventListener("click", async () => {
+        del.disabled = true;
+        const r = await this._ws({ type: "ha_percyta/db_backup_delete", name: x.name });
+        if (r && r.error) { del.disabled = false; del.textContent = "⚠️ " + this._errText(r); return; }
+        this._loadCopies();
+        if (after) await after();
+      });
+      box.appendChild(this._el("div", { class: "ns-row" }, [
+        this._el("span", { class: "mono small", text: x.name }),
+        this._el("span", { class: "small", text: `${this._fmtDateTime(x.created)} · ${this._fmtBytes(x.size)}` }),
+        del,
+      ]));
+    });
+    return box;
   }
 
   // Hilfe bei „nicht genug Speicher“: vorhandene Percyta-Kopien zeigen (löschbar) und Alternativen anbieten.
@@ -6582,6 +6683,12 @@ class HaPercytaPanel extends HTMLElement {
         this._el("div", { text: fits ? this._ti("ns_ok", { free: this._fmtBytes(free) }) : this._ti(deleted ? "ns_text2" : "ns_text", { need: this._fmtBytes(needed), free: this._fmtBytes(free) }) }),
         this._el("div", { class: "muted small", style: "margin-top:6px;line-height:1.5", text: this._t("ns_hint") }),
       );
+      const lb = this._leftoverBox((info && !info.error && info.leftovers) || [], async () => {
+        deleted = true;
+        if (api && api.refresh) await api.refresh();
+        await render();
+      });
+      if (lb) box.appendChild(lb);
       if (copies.length) {
         const total = copies.reduce((a, c) => a + (c.size || 0), 0);
         box.appendChild(this._el("div", { class: "dlg-sub", text: this._ti("ns_copies", { n: copies.length, s: this._fmtBytes(total) }) }));
@@ -6842,6 +6949,7 @@ class HaPercytaPanel extends HTMLElement {
       node: root,
       values: () => (multi ? Array.from(selected) : [input.value.trim()].filter(Boolean)),
       onChange: (cb) => changeCbs.push(cb),
+      remove: (id) => { if (selected.delete(id)) { renderChips(); emit(); } },
       focus: () => input.focus(),
       // Eingetippte, noch nicht übernommene ID übernehmen (Mehrfachauswahl).
       commitPending: () => {
@@ -6972,7 +7080,15 @@ class HaPercytaPanel extends HTMLElement {
       const old = preview.querySelector(".pv-loading");
       preview.replaceChildren();
       if (old) preview.appendChild(old);
-      preview.appendChild(this._previewTable(lastInfo.info, lastInfo.list, est));
+      // Beim Löschen: Datenleichen lassen sich hier direkt als gewollt markieren (fallen dann aus der Auswahl).
+      const onOk = kind === "purge" ? async (id, btn) => {
+        const r = await this._orphanOk([id], true, btn);
+        if (r && !r.error) idsPk.remove(id);
+      } : null;
+      preview.appendChild(this._previewTable(lastInfo.info, lastInfo.list, est, onOk));
+      if (onOk && lastInfo.list.some((id) => { const x = lastInfo.info.ids[id] || {}; return !x.state && !x.registry; })) {
+        preview.appendChild(this._el("div", { class: "hint-line", text: this._t("dbo_pv_hint") }));
+      }
       if (est) {
         const total = lastInfo.list.reduce((a, id) => a + this._estRows(lastInfo.info.ids[id], est) * est.bpr, 0);
         preview.appendChild(this._el("div", { class: "hint-line pv-est" }, this._tiNodes(est.partial ? "pv_est_sum_max" : "pv_est_sum", { s: this._fmtBytes(total) }, "s")));
@@ -7421,7 +7537,23 @@ class HaPercytaPanel extends HTMLElement {
         if (!sp.fitsNew) spaceBox.appendChild(this._el("div", { class: "dlg-warn", text: this._t(sp.fitsReplace && copies.length ? "ns_hint" : "bk_space_none") }));
       }
       if (!info.sqlite) listBox.appendChild(this._el("div", { class: "dlg-warn", text: this._ti("bk_not_sqlite", { e: info.engine || "?" }) }));
-      if (!copies.length) { listBox.appendChild(this._el("div", { class: "empty", text: this._t("bk_none") })); return; }
+      const lb = this._leftoverBox(info.leftovers || [], load);
+      if (lb) listBox.appendChild(lb);
+      // Übrige Dateien im Ordner (nicht von Percyta) nur anzeigen – so ist der Ordner vollständig gespiegelt.
+      const other = info.other_files || [];
+      const otherBox = other.length ? this._el("div", { class: "bk-other" }, [
+        this._el("div", { class: "dlg-sub", text: this._ti("bk_other_t", { n: other.length }) }),
+        this._el("div", { class: "muted small", text: this._t("bk_other") }),
+        ...other.map((x) => this._el("div", { class: "ns-row" }, [
+          this._el("span", { class: "mono small", text: x.dir ? x.name + "/" : x.name }),
+          this._el("span", { class: "muted small", text: `${this._fmtDateTime(x.created)}${x.size != null ? " · " + this._fmtBytes(x.size) : ""}` }),
+        ])),
+      ]) : null;
+      if (!copies.length) {
+        listBox.appendChild(this._el("div", { class: "empty", text: this._t(lb ? "bk_none_left" : "bk_none") }));
+        if (otherBox) listBox.appendChild(otherBox);
+        return;
+      }
       const rows = copies.map((c) => {
         const del = this._el("button", { class: "vb-btn small", text: this._t("bk_delete") });
         del.addEventListener("click", async () => {
@@ -7437,6 +7569,7 @@ class HaPercytaPanel extends HTMLElement {
       this._search = "";
       listBox.appendChild(this._table([this._t("th_name"), this._t("th_created"), this._t("th_size"), ""], rows, { memKey: "bk-list", cols: [{}, {}, {}, { nosort: true }] }));
       this._search = saved;
+      if (otherBox) listBox.appendChild(otherBox);
     };
     const make = (kind) => {
       nsSlot.replaceChildren();
@@ -7491,11 +7624,12 @@ class HaPercytaPanel extends HTMLElement {
     const backupSize = d.backup && d.backup.size != null ? this._fmtBytes(d.backup.size) : null;
     const pCopies = (this._pcopies && this._pcopies.copies) || [];
     const pLast = pCopies.slice().sort((a, b) => String(b.created).localeCompare(String(a.created)))[0] || null;
+    const pLeft = ((this._pcopies && this._pcopies.leftovers) || []).reduce((a, x) => a + (x.size || 0), 0);
     const updates = ((d.inventory || {}).updates || []).length;
     const inv = d.inventory || {};
     const items = [
       { key: "dbo", icon: "🧟", n: db.orphans_total || 0, title: "cc_dbo", desc: this._ti("cc_dbo_d", { r: this._fmtCompact(db.orphans_rows || 0) }), btn: "cc_btn_clean",
-        fn: () => this._dbDialog("purge", { ids: (db.orphans || []).map((o) => o.id) }), hide: !Array.isArray(db.orphans) },
+        fn: () => this._dbDialog("purge", { ids: (db.orphans || []).filter((o) => !o.ok).map((o) => o.id) }), hide: !Array.isArray(db.orphans) },
       { key: "rest", icon: "👻", n: restored.length, title: "cc_rest", desc: this._t("cc_rest_d"), btn: "cc_btn_remove", fn: () => this._dbDialog("registry", { ids: restored }) },
       { key: "dev", icon: "📵", n: devices ? devices.items_total : 0, title: "cc_dev", desc: this._t("cc_dev_d"), btn: "cc_btn_remove", fn: () => this._deviceDialog(devices) },
       { key: "unav", icon: "📡", n: unavailable.length, title: "cc_unav", desc: this._t("cc_unav_d"), btn: "cc_btn_review", fn: () => this._disableDialog([]), soft: true },
@@ -7517,8 +7651,9 @@ class HaPercytaPanel extends HTMLElement {
         desc: backupAge == null ? this._t("cc_bk_none") : this._ti("cc_bk_ago", { a: this._ago(new Date(d.backup.date)) }), btn: "cc_btn_backup", fn: () => this._backupDialog(),
         info: true, warn: backupAge == null || backupAge >= 7 },
       { key: "pbk", icon: "🗂️", n: pLast ? this._fmtBytes(pLast.size) : "—", title: "cc_pbk",
-        desc: pLast ? this._ti("cc_pbk_d", { a: this._ago(new Date(pLast.created)), n: pCopies.length, s: this._fmtBytes(pCopies.reduce((a, x) => a + (x.size || 0), 0)) }) : this._t("cc_pbk_none"),
-        btn: "cc_btn_backup", fn: () => this._backupDialog(), info: true, hide: !this._pcopies || !this._pcopies.sqlite },
+        desc: (pLast ? this._ti("cc_pbk_d", { a: this._ago(new Date(pLast.created)), n: pCopies.length, s: this._fmtBytes(pCopies.reduce((a, x) => a + (x.size || 0), 0)) }) : this._t("cc_pbk_none"))
+          + (pLeft ? " " + this._ti("cc_pbk_left", { s: this._fmtBytes(pLeft) }) : ""),
+        btn: "cc_btn_backup", fn: () => this._backupDialog(), info: true, warn: pLeft > 0, hide: !this._pcopies || !this._pcopies.sqlite },
       { key: "db", icon: "🗄️", n: dbFile ? this._fmtBytes(dbFile.bytes) : "—", title: "cc_db", desc: this._t("cc_db_d"), btn: "cc_btn_clean", fn: () => this._cleanupDialog(), info: true },
       { key: "cfg", icon: "🧪", n: "YAML", title: "cc_cfg", desc: this._t("cc_cfg_d"), btn: "cc_btn_check", fn: () => this._checkConfigDialog(), info: true },
     ].filter((t) => !t.hide);

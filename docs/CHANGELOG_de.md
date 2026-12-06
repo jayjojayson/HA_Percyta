@@ -3,6 +3,26 @@
 Alle wichtigen Änderungen an **HA Percyta**. English version: [CHANGELOG.md](CHANGELOG.md).
 Ältere Versionen: siehe [GitHub-Releases](https://github.com/jayjojayson/HA_Percyta/releases).
 
+## v1.2.8
+
+### ✨ Neu
+- **Datenleichen als gewollt markieren:** Manche Integrationen löschen eine nicht verfügbare Entität und legen sie später wieder an. Dazwischen tauchen ihr Verlauf und ihre Statistik als *Datenleiche* auf – und ein Label hilft nicht, weil es die Entität in dem Moment gar nicht gibt. In der Liste **🧟 Datenleichen** markiert **✓** einen Eintrag jetzt als gewollt: Er zählt nicht mehr mit (Befund, Pflege-Center-Kachel, Pflegebedarf) und wird nicht mehr zum Löschen angeboten. Dasselbe **✓** gibt es im Fenster *Daten aus der Datenbank löschen* (Spalte *Gewollt*, z. B. über die Pflege-Center-Kachel geöffnet) – der Eintrag fällt dann aus der Auswahl, statt gelöscht zu werden. *Gewollte anzeigen* listet markierte Einträge, **↺** hebt die Markierung auf. Die Markierungen bleiben dauerhaft in Percytas eigenem Speicher. (Idee aus dem Community-Forum – danke!)
+- **Schnellerer Start von Home Assistant:** Seit Home Assistant 2026.12 zeigen die Start-Details, wie lange jede Integration braucht – und HA Percyta war oft die langsamste (rund 30 s), weil es während des Starts einen kompletten Scan gemacht hat. Jetzt ist die Einrichtung in einem Moment erledigt: Es werden nur Sensoren, Dienste und das Panel angemeldet, alles andere (Panel-Dateien, gespeicherte Daten, Aktionen-Protokoll) lädt im Hintergrund. Der erste Scan läuft, sobald du HA Percyta in der Seitenleiste öffnest – spätestens 2 Minuten nach dem Start von Home Assistant (beim Neuladen der Integration sofort). Bis dahin haben die Sensoren noch keinen Wert. Nebeneffekt: Geräte sind dann schon verbunden, kurz nach einem Neustart zählen also weniger Entitäten fälschlich als nicht verfügbar.
+
+### 🐞 Fehlerbehebungen
+- **Home Assistant 2026.12:** Die Log-Warnung *uses `device_registry.devices` as a mapping … will stop working in Home Assistant 2027.9* ist weg. HA Percyta liest die Geräte-Registry jetzt auf die neue Art (ältere Home-Assistant-Versionen funktionieren weiter).
+- **Reste abgebrochener Datenbank-Kopien sind jetzt sichtbar:** Bricht eine Percyta-Kopie ab (z. B. Neustart oder Speicher voll während des Kopierens), bleibt eine halbe Datei (`*.db.part`, evtl. mit `-journal`-Datei) in `/config/ha_percyta_db_backups` liegen. Sie ist keine nutzbare Sicherung, kann aber so groß wie die Datenbank selbst sein. HA Percyta hat sie nicht angezeigt – der Ordner wirkte leer, während die Speicher-Ansicht von Home Assistant mehrere GB zeigte. Jetzt:
+  - listet das Fenster **💾 Sicherungen der Datenbank** solche Reste mit Name, Datum und Größe samt **Löschen**-Button (auch in der Hilfe bei *zu wenig Speicher*);
+  - warnt die Pflege-Center-Kachel *Letzte Percyta-Sicherung*, wenn Reste Speicher belegen;
+  - zählt die Platzprüfung Reste als frei werdenden Platz, weil eine neue Kopie sie zuerst löscht – die irreführende Warnung *zu wenig Speicher* erscheint deswegen nicht mehr;
+  - werden auch übrig gebliebene `-journal`-, `-wal`- und `-shm`-Dateien entfernt, nicht nur `*.part`.
+- Läuft gerade eine Kopie, wird ihre Datei nicht als Rest angezeigt und lässt sich nicht löschen.
+- **Der Ordner wird vollständig gespiegelt:** Das Fenster **💾 Sicherungen der Datenbank** listet jetzt auch alle übrigen Dateien und Ordner in `/config/ha_percyta_db_backups`, die nicht von HA Percyta stammen (nur zur Ansicht – Percyta löscht oder verändert sie nicht).
+- **Panel-Updates kommen im Browser an:** Das Panel-Skript wurde immer unter derselben Adresse geladen, deshalb hat der Browser nach einem Update oft noch die alte Version aus dem Zwischenspeicher genutzt, bis man hart neu lädt. Jetzt steht die Version in der Adresse – nach Update und Neustart lädt der Browser direkt das neue Panel.
+
+### ⚠️ Hinweise
+- **Nach dem Update Home Assistant neu starten** und das Browser-Fenster neu laden.
+
 ## v1.2.7
 
 Vorbereitung auf Home Assistant 2026.12 und 2027.6 – keine neuen Funktionen.

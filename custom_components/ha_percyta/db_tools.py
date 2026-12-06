@@ -54,6 +54,12 @@ ENTITY_RE = re.compile(r"^[a-z0-9_]+\.[a-z0-9_]+$")
 # Statistik-IDs: Entitäten (sensor.x) oder externe Statistiken (quelle:name).
 STATISTIC_RE = re.compile(r"^[a-z0-9_]+[.:][a-z0-9_]+$")
 BACKUP_NAME_RE = re.compile(r"^home-assistant_v2_\d{8}_\d{6}\.db$")
+# Reste abgebrochener Kopien: die halbe Kopie (*.db.part) und Begleitdateien von SQLite.
+LEFTOVER_RE = re.compile(r"^home-assistant_v2_\d{8}_\d{6}\.db(?:\.part)?(?:-journal|-wal|-shm)?$")
+
+
+def _is_leftover(name: str) -> bool:
+    return bool(LEFTOVER_RE.match(name)) and not BACKUP_NAME_RE.match(name)
 DB_CACHE_KEY = f"{DOMAIN}_db_stats"
 RECORDER_WAIT = 90  # Sekunden, die auf den Recorder gewartet wird
 JOB_MAX_LINES = 300
@@ -305,9 +311,9 @@ def copy_sqlite(src: str, dest_dir: str, keep: int, state: dict[str, Any] | None
     for suffix in ("-wal",):
         if os.path.exists(src + suffix):
             size += os.path.getsize(src + suffix)
-    # Reste abgebrochener Kopien (*.db.part) belegen nur Platz – entfernen.
+    # Reste abgebrochener Kopien (*.db.part, *-journal …) belegen nur Platz – entfernen.
     for left in os.listdir(dest_dir):
-        if left.endswith(".part") and BACKUP_NAME_RE.match(left[:-5]):
+        if _is_leftover(left):
             try:
                 os.remove(os.path.join(dest_dir, left))
             except OSError:
@@ -395,6 +401,51 @@ def space_info(src: str | None, dest_dir: str) -> dict[str, Any]:
             out["needed"] = out["db_size"] + DB_BACKUP_MIN_FREE
         except OSError:
             pass
+    return out
+
+
+def list_leftovers(dest_dir: str) -> list[dict[str, Any]]:
+    """Reste abgebrochener Kopien – keine nutzbare Sicherung, belegen aber Speicher."""
+    if not os.path.isdir(dest_dir):
+        return []
+    out = []
+    for name in sorted(os.listdir(dest_dir), reverse=True):
+        if not _is_leftover(name):
+            continue
+        try:
+            stat = os.stat(os.path.join(dest_dir, name))
+        except OSError:
+            continue
+        out.append({
+            "name": name,
+            "size": stat.st_size,
+            "created": datetime.fromtimestamp(stat.st_mtime, tz=timezone.utc).isoformat(),
+        })
+    return out
+
+
+def list_other_files(dest_dir: str) -> list[dict[str, Any]]:
+    """Alle übrigen Dateien im Sicherungs-Ordner (nicht von Percyta) – nur zur Anzeige."""
+    if not os.path.isdir(dest_dir):
+        return []
+    out = []
+    for name in sorted(os.listdir(dest_dir)):
+        if BACKUP_NAME_RE.match(name) or _is_leftover(name):
+            continue
+        path = os.path.join(dest_dir, name)
+        try:
+            stat = os.stat(path)
+        except OSError:
+            continue
+        is_dir = os.path.isdir(path)
+        out.append({
+            "name": name,
+            "size": None if is_dir else stat.st_size,
+            "dir": is_dir,
+            "created": datetime.fromtimestamp(stat.st_mtime, tz=timezone.utc).isoformat(),
+        })
+        if len(out) >= 200:
+            break
     return out
 
 
@@ -541,6 +592,9 @@ class DbTools:
         # In HA Percyta entfernte Entitäten, deren Verlauf/Statistik noch in der Datenbank liegt
         # (entity_id -> {"at", "source"}). Nur diese bietet „Aufgeräumtes bereinigen“ zum Löschen an.
         self.pending: dict[str, dict[str, Any]] = {}
+        # Protokoll wird erst nach dem Start geladen (bremst den Start von HA nicht).
+        self._loaded = False
+        self._load_lock = asyncio.Lock()
 
     # ---------------- Hintergrund-Aufträge mit Fortschritt ----------------
     def job_public(self) -> dict[str, Any] | None:
@@ -615,12 +669,26 @@ class DbTools:
             self.hass.async_create_task(_runner())
         return self.job_public()
 
+    async def async_ready(self) -> None:
+        """Protokoll einmalig laden – vor jedem Lesen oder Schreiben aufrufen."""
+        if self._loaded:
+            return
+        async with self._load_lock:
+            if self._loaded:
+                return
+            try:
+                await self.async_load()
+            except Exception:  # noqa: BLE001 – Protokoll kaputt? Werkzeuge trotzdem bereitstellen.
+                _LOGGER.exception("HA Percyta: Aktionen-Protokoll nicht ladbar")
+            self._loaded = True
+
     async def async_load(self) -> None:
         try:
             data = await self._store.async_load()
         except Exception as err:  # noqa: BLE001
             _LOGGER.debug("Protokoll nicht ladbar: %s", err)
             data = None
+        self._loaded = True
         entries = (data or {}).get("entries") if isinstance(data, dict) else None
         self.audit = [e for e in entries or [] if isinstance(e, dict)][-MAX_AUDIT:]
         try:
@@ -721,6 +789,7 @@ class DbTools:
         await self._save_log()
 
     async def async_log(self, user: str | None, action: str, ok: bool, **fields: Any) -> None:
+        await self.async_ready()
         entry = {"at": _now().isoformat(), "user": user or "?", "action": action, "ok": ok}
         entry.update({k: v for k, v in fields.items() if v not in (None, "", [])})
         self.audit.append(entry)
@@ -853,8 +922,15 @@ class DbTools:
             result[i] = row
         sqlite_path = _sqlite_path(instance)
         copies = await self.hass.async_add_executor_job(list_copies, self.backup_dir)
+        # Während eine Kopie läuft, ist ihre *.part-Datei kein Rest.
+        leftovers = [] if self._lock.locked() else await self.hass.async_add_executor_job(list_leftovers, self.backup_dir)
         space = await self.hass.async_add_executor_job(space_info, sqlite_path, self.backup_dir)
+        # Eine neue Kopie räumt die Reste zuerst weg – ihr Platz zählt also als frei werdend.
+        space["leftovers"] = sum(x["size"] for x in leftovers)
+        other = await self.hass.async_add_executor_job(list_other_files, self.backup_dir)
         return {
+            "leftovers": leftovers,
+            "other_files": other,
             "space": space,
             "ids": result,
             "engine": _engine_name(instance),
@@ -955,8 +1031,11 @@ class DbTools:
         raise DbToolError("no_backup_service")
 
     async def async_delete_copy(self, name: str, user: str | None) -> None:
-        if not BACKUP_NAME_RE.match(name or ""):
+        leftover = _is_leftover(name or "")
+        if not (BACKUP_NAME_RE.match(name or "") or leftover):
             raise DbToolError("invalid_name")
+        if leftover and self._lock.locked():
+            raise DbToolError("busy")  # könnte die Datei der gerade laufenden Kopie sein
         path = os.path.join(self.backup_dir, name)
 
         def _remove() -> None:
@@ -1660,7 +1739,7 @@ class DbTools:
         """
         from homeassistant.helpers import area_registry as ar  # noqa: PLC0415
 
-        from .findings import config_usage  # noqa: PLC0415
+        from .findings import config_usage, device_entries  # noqa: PLC0415
 
         ids = [i for i in dict.fromkeys(ids) if isinstance(i, str) and i]
         if not ids:
@@ -1673,7 +1752,7 @@ class DbTools:
         dev_reg = dr.async_get(self.hass)
         area_reg = ar.async_get(self.hass)
         usage = config_usage(self.hass)
-        devices = list(dev_reg.devices.values())
+        devices = device_entries(dev_reg)
         entities = list(ent_reg.entities.values())
         areas = list(area_reg.async_list_areas()) if hasattr(area_reg, "async_list_areas") else list(getattr(area_reg, "areas", {}).values())
         dash = ((self._scan_data().get("config_refs") or {}).get("dashboards")) or []

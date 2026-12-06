@@ -8,16 +8,18 @@ Läuft vollständig lokal innerhalb von Home Assistant – ohne Token, ohne REST
 
 from __future__ import annotations
 
+import asyncio
 import logging
 
 import voluptuous as vol
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse
+from homeassistant.core import CoreState, HomeAssistant, ServiceCall, SupportsResponse
+from homeassistant.helpers.start import async_at_started
 
-from .const import CONF_IGNORE_LABELS, DOMAIN, SERVICE_EXPORT, SERVICE_SCAN
+from .const import CONF_IGNORE_LABELS, DOMAIN, FIRST_SCAN_DELAY, SERVICE_EXPORT, SERVICE_SCAN
 from .coordinator import HAPercytaCoordinator
-from .panel_setup import async_remove_frontend, async_setup_frontend
+from .panel_setup import _get_tools, async_remove_frontend, async_setup_frontend
 from .report import generate_report
 
 _LOGGER = logging.getLogger(__name__)
@@ -49,15 +51,15 @@ def _options_key(options: dict) -> dict:
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Integration aus einem Config-Entry aufsetzen."""
-    # Panel zuerst: Es bleibt so auch erreichbar, wenn der erste Scan scheitert.
-    await _async_frontend(hass)
+    """Integration aus einem Config-Entry aufsetzen.
+
+    Home Assistant wartet beim Start auf jede Integration. Deshalb passiert hier nur das
+    Nötigste ohne Datei-Zugriffe: Sensoren, Dienste und WebSocket-Befehle. Panel,
+    gespeicherte Stände und der erste Scan folgen im Hintergrund.
+    """
     coordinator = HAPercytaCoordinator(hass, entry)
     coordinator.options_seen = _options_key(entry.options)
-    await coordinator.async_load_overrides()
-    await coordinator.async_load_baseline()
-    await coordinator.async_load_finding_states()
-    await coordinator.async_config_entry_first_refresh()
+    starting = hass.state is not CoreState.running
 
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = coordinator
 
@@ -65,7 +67,34 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     entry.async_on_unload(entry.add_update_listener(_async_update_listener))
 
     _register_services(hass)
-    await _async_frontend(hass)  # falls das Panel zwischenzeitlich entfernt wurde
+
+    async def _prepare() -> None:
+        # Panel (inkl. WebSocket-Befehle) und gespeicherte Stände – parallel, im Hintergrund.
+        await asyncio.gather(_async_frontend(hass), coordinator.async_ready())
+        tools = _get_tools(hass)
+        if tools is not None:
+            await tools.async_ready()
+
+    entry.async_create_background_task(hass, _prepare(), "ha_percyta_prepare")
+
+    async def _first_scan() -> None:
+        # Kein Scan während Home Assistant startet. Der erste Scan läuft, sobald das Panel
+        # geöffnet wird – spätestens FIRST_SCAN_DELAY Sekunden nach dem Start (None = nur
+        # beim Öffnen). Beim Neuladen der Integration sofort.
+        if starting:
+            try:
+                async with asyncio.timeout(FIRST_SCAN_DELAY):
+                    await coordinator.first_scan_wanted.wait()
+            except TimeoutError:
+                pass
+        if coordinator.data is None and not coordinator.scanning:
+            await coordinator.async_refresh()
+        coordinator.first_scan_done = True
+
+    async def _at_started(_hass: HomeAssistant) -> None:
+        entry.async_create_background_task(hass, _first_scan(), "ha_percyta_first_scan")
+
+    entry.async_on_unload(async_at_started(hass, _at_started))
     return True
 
 

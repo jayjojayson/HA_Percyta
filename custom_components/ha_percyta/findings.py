@@ -1274,6 +1274,22 @@ def _db_findings(data: dict[str, Any]) -> list[dict[str, Any]] | None:
     return findings
 
 
+def device_entries(dev_reg: Any) -> list[Any]:
+    """Alle Geräte der Geräte-Registry.
+
+    Seit Home Assistant 2026.12 liefert ``devices`` beim Durchlaufen direkt die Geräte; die
+    Nutzung als Mapping (``.values()``, ``[id]``) ist veraltet (Warnung im Log, Wegfall
+    2027.9). Ältere Versionen liefern beim Durchlaufen nur die IDs.
+    """
+    devices = getattr(dev_reg, "devices", None)
+    if devices is None:
+        return []
+    items = list(devices)
+    if items and isinstance(items[0], str):
+        return list(devices.values())  # ältere Home-Assistant-Version
+    return items
+
+
 def _device_entry_ids(device: Any) -> list[str]:
     """Config-Entries eines Geräts.
 
@@ -1301,7 +1317,7 @@ def _device_findings(hass: HomeAssistant, ctx: _Ctx | None = None) -> list[dict[
         if ent.device_id:
             counts[ent.device_id] = counts.get(ent.device_id, 0) + 1
     items = []
-    for device in list(dev_reg.devices.values()):
+    for device in device_entries(dev_reg):
         entries = _device_entry_ids(device)
         if not entries:
             continue
@@ -1577,7 +1593,7 @@ def _area_findings(hass: HomeAssistant, data: dict[str, Any], ctx: _Ctx) -> list
         return None
     areas = _registry_list(ctx.area_reg, "async_list_areas", "areas")
     areas = [a for a in areas if getattr(a, "id", None)]
-    devices = list(getattr(ctx.dev_reg, "devices", {}).values())
+    devices = device_entries(ctx.dev_reg)
     entities = list(getattr(ctx.ent_reg, "entities", {}).values())
     usage = config_usage(hass)
     dash = (data.get("config_refs") or {}).get("dashboards") or []

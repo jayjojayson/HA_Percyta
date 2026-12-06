@@ -45,6 +45,7 @@ from .const import (
     WS_TYPE_ENTRY_RELOAD,
     WS_TYPE_JOB_STATUS,
     WS_TYPE_LOG_ACK,
+    WS_TYPE_ORPHAN_OK,
     WS_TYPE_PENDING_CLEANUP,
     WS_TYPE_REGISTRY_REMOVE,
     WS_TYPE_REPORT,
@@ -93,6 +94,8 @@ def _register_ws(hass: HomeAssistant) -> None:
     def ws_get_report(hass, connection, msg):
         coordinator = _get_coordinator(hass)
         data = coordinator.data if coordinator else None
+        if coordinator is not None and data is None:
+            coordinator.request_first_scan()  # Panel geöffnet → ersten Scan nicht länger aufschieben
         connection.send_result(
             msg["id"],
             {
@@ -213,6 +216,7 @@ def _register_ws(hass: HomeAssistant) -> None:
             connection.send_error(msg["id"], "not_ready", "HA Percyta ist nicht eingerichtet.")
             return
         user = getattr(connection.user, "name", None) or getattr(connection.user, "id", None)
+        await tools.async_ready()
         try:
             if msg.get("background"):
                 # Als Hintergrund-Auftrag starten; das Panel fragt den Fortschritt ab.
@@ -405,6 +409,7 @@ def _register_ws(hass: HomeAssistant) -> None:
         if tools is None:
             connection.send_result(msg["id"], {"entries": [], "keep_days": 0})
             return
+        await tools.async_ready()
         removed = None
         if msg.get("clear"):
             removed = await tools.async_log_clear()
@@ -541,7 +546,24 @@ def _register_ws(hass: HomeAssistant) -> None:
             return
         connection.send_result(msg["id"], await coordinator.async_ack_log(msg["keys"], msg["ack"]))
 
-    for handler in (ws_scan_subscribe, ws_automation_test, ws_resolved_clear, ws_log_ack):
+    @websocket_api.websocket_command(
+        {
+            vol.Required("type"): WS_TYPE_ORPHAN_OK,
+            vol.Required("ids"): vol.All([vol.All(str, vol.Match(r"^[a-z0-9_]+\.[a-z0-9_]+$"))], vol.Length(min=1, max=500)),
+            vol.Optional("ok", default=True): bool,
+        }
+    )
+    @websocket_api.require_admin
+    @websocket_api.async_response
+    async def ws_orphan_ok(hass, connection, msg):
+        """Datenleichen als gewollt markieren bzw. die Markierung aufheben (nur Percytas eigene Liste)."""
+        coordinator = _get_coordinator(hass)
+        if coordinator is None:
+            connection.send_error(msg["id"], "not_ready", "HA Percyta ist nicht eingerichtet.")
+            return
+        connection.send_result(msg["id"], await coordinator.async_orphan_ok(msg["ids"], msg["ok"]))
+
+    for handler in (ws_scan_subscribe, ws_automation_test, ws_resolved_clear, ws_log_ack, ws_orphan_ok):
         websocket_api.async_register_command(hass, handler)
 
     for handler in (ws_entity_disable, ws_entry_reload, ws_device_remove, ws_config_delete, ws_pending_cleanup):
@@ -572,11 +594,8 @@ async def async_setup_frontend(hass: HomeAssistant) -> None:
             if coordinator is not None:
                 hass.async_create_task(coordinator.async_request_refresh())
 
+        # Das Protokoll lädt erst beim ersten Zugriff (async_ready) bzw. im Hintergrund.
         tools = DbTools(hass, on_change=_changed)
-        try:
-            await tools.async_load()
-        except Exception:  # noqa: BLE001 – Protokoll kaputt? Panel trotzdem bereitstellen.
-            _LOGGER.exception("HA Percyta: Aktionen-Protokoll nicht ladbar")
         hass.data.setdefault(DOMAIN, {})[_TOOLS] = tools
     try:
         _register_ws(hass)
@@ -615,11 +634,17 @@ async def async_setup_frontend(hass: HomeAssistant) -> None:
     if PANEL_URL_PATH in hass.data.get("frontend_panels", {}):
         return
 
+    # Versionskennung in der Adresse: Nach einem Update lädt der Browser die neue Datei
+    # statt einer zwischengespeicherten alten (Version + Änderungszeit der Datei).
+    try:
+        mtime = int(await hass.async_add_executor_job(os.path.getmtime, js_path))
+    except OSError:
+        mtime = 0
     await panel_custom.async_register_panel(
         hass,
         webcomponent_name="ha-percyta-panel",
         frontend_url_path=PANEL_URL_PATH,
-        module_url=PANEL_STATIC_URL,
+        module_url=f"{PANEL_STATIC_URL}?v={VERSION}-{mtime}",
         sidebar_title=PANEL_TITLE,
         sidebar_icon=PANEL_ICON,
         require_admin=True,

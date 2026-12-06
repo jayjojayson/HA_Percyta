@@ -3,6 +3,26 @@
 All notable changes to **HA Percyta**. German version: [CHANGELOG_de.md](CHANGELOG_de.md).
 Older versions: see the [GitHub releases](https://github.com/jayjojayson/HA_Percyta/releases).
 
+## v1.2.8
+
+### ✨ New
+- **Mark orphaned data as intended:** some integrations remove an entity while it is unavailable and create it again later. In between, its history and statistics show up as *orphaned data* – and a label cannot help, because the entity does not exist at that moment. In the list **🧟 Orphaned data**, **✓** now marks an entry as intended: it no longer counts (finding, care center tile, care score) and is not offered for deletion. The same **✓** is available in the window *Delete data from the database* (column *Intended*, e.g. when opened from the care center tile) – the entry then leaves the selection instead of being deleted. *Show intended* lists marked entries, **↺** removes the mark. The marks are kept permanently in HA Percyta's own storage. (Idea from the community forum – thanks!)
+- **Faster Home Assistant startup:** since Home Assistant 2026.12 the startup details show how long each integration takes – and HA Percyta was often the slowest (about 30 s), because it ran a full scan while Home Assistant was still starting. Now setup takes only a moment: it only registers sensors, services and the panel, everything else (panel files, stored data, action log) loads in the background. The first scan runs as soon as you open HA Percyta in the sidebar – at the latest 2 minutes after Home Assistant has started (right away when the integration is reloaded). Until then the sensors have no value. Side effect: devices are connected by then, so fewer entities are wrongly counted as unavailable right after a restart.
+
+### 🐞 Fixes
+- **Home Assistant 2026.12:** the log warning *uses `device_registry.devices` as a mapping … will stop working in Home Assistant 2027.9* is gone. HA Percyta now reads the device registry the new way (older Home Assistant versions keep working).
+- **Leftovers of interrupted database copies are now visible:** if a Percyta copy is interrupted (e.g. a restart or a full disk while copying), a half-finished file (`*.db.part`, possibly with a `-journal` file) stays in `/config/ha_percyta_db_backups`. It is not a usable backup, but it can be as large as the database itself. HA Percyta did not show it – the folder looked empty while Home Assistant's storage view showed several GB. Now:
+  - the window **💾 Database backups** lists such leftovers with name, date and size and a **Delete** button (also in the *not enough space* help);
+  - the care center tile *Last Percyta backup* warns when leftovers use space;
+  - the free-space check counts leftovers as space that will be freed, because a new copy deletes them first – the misleading *not enough space* warning no longer appears because of them;
+  - leftover `-journal`, `-wal` and `-shm` files are now removed as well, not only `*.part`.
+- While a copy is running, its file is not shown as a leftover and cannot be deleted.
+- **The folder is mirrored completely:** the window **💾 Database backups** now also lists all other files and folders in `/config/ha_percyta_db_backups` that were not created by HA Percyta (read-only – Percyta does not delete or change them).
+- **Panel updates reach the browser:** the panel script was always loaded from the same address, so browsers kept using a cached old version after an update until a hard reload. The address now contains the version, so the new panel is loaded right after an update and a restart.
+
+### ⚠️ Notes
+- **Restart Home Assistant after updating** and reload the browser window.
+
 ## v1.2.7
 
 Preparation for Home Assistant 2026.12 and 2027.6 – no new features.

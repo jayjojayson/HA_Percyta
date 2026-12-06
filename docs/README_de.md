@@ -8,7 +8,7 @@
 
 <p align="center">
   <a href="https://hacs.xyz"><img src="https://img.shields.io/badge/HACS-custom-orange.svg" alt="HACS"></a>
-  <a href="https://github.com/jayjojayson/HA_Percyta/releases"><img src="https://img.shields.io/badge/version-1.2.7-blue.svg" alt="Version"></a>
+  <a href="https://github.com/jayjojayson/HA_Percyta/releases"><img src="https://img.shields.io/badge/version-1.2.8-blue.svg" alt="Version"></a>
   <a href="https://github.com/jayjojayson/HA_Percyta/actions/workflows/validate.yml"><img src="https://github.com/jayjojayson/HA_Percyta/actions/workflows/validate.yml/badge.svg" alt="Validate"></a>
   <a href="https://github.com/jayjojayson/HA_Percyta/releases"><img src="https://img.shields.io/github/downloads/jayjojayson/HA_Percyta/total.svg" alt="Downloads"></a>
   <a href="https://github.com/jayjojayson/HA_Percyta/blob/main/LICENSE"><img src="https://img.shields.io/github/license/jayjojayson/HA_Percyta.svg" alt="License"></a>
@@ -165,7 +165,11 @@ komplette Home-Assistant-System in einem Panel zu sichten, aufzuräumen und zu p
   Entität und je Statistik, Top 30, Klick öffnet den Verlauf; Auswertung höchstens 1× pro Stunde).
   - **🛠️ Datenbank bearbeiten** (neu in 1.2.2) – siehe [Datenbank-Werkzeuge](#datenbank-werkzeuge).
   - **🧟 Datenleichen** – Entitäts-IDs mit Verlauf/Statistik in der Datenbank, die es in Home
-    Assistant nicht mehr gibt, mit Zeilenzahl; auswählen und gesammelt löschen.
+    Assistant nicht mehr gibt, mit Zeilenzahl; auswählen und gesammelt löschen. Seit 1.2.8 markiert **✓** einen Eintrag
+    als *gewollt* – z. B. Entitäten, die ihre Integration bei Nichtverfügbarkeit löscht und später wieder
+    anlegt (Labels gehen dort nicht, weil es die Entität gerade nicht gibt). Gewollte Einträge zählen nicht mehr mit
+    (Befund, Pflege-Center, Pflegebedarf). Das Fenster *Daten aus der Datenbank löschen* hat dasselbe **✓** (Spalte
+    *Gewollt*). *Gewollte anzeigen* listet sie, **↺** hebt die Markierung auf.
 - **Custom Cards** – alle Lovelace-Ressourcen (Custom-Card-URLs) inkl. Speichergröße
   (über den Dateipfad ermittelt; bei HACS-Karten die Ordnergröße).
 - **Blueprints** – alle registrierten Automation-/Script-Blueprints inkl. Dateigröße.
@@ -186,6 +190,9 @@ komplette Home-Assistant-System in einem Panel zu sichten, aufzuräumen und zu p
   werden markiert (Badge/„NEU“). Sensor **„Neue Funde“** und Event
   `ha_percyta_new_findings` ermöglichen Automationen.
 - **Auto-Scan** – optional in konfigurierbarem Intervall.
+- **Schneller Start** – HA Percyta bremst den Start von Home Assistant nicht aus: Beim Einrichten werden nur Sensoren,
+  Dienste und das Panel angemeldet, gespeicherte Daten laden im Hintergrund. Der erste Scan läuft, sobald du HA Percyta
+  in der Seitenleiste öffnest – spätestens 2 Minuten nach dem Start von Home Assistant (beim Neuladen der Integration sofort).
 - **Markdown-Report** – optionaler Datei-Export je Scan.
 
 ## Installation
@@ -414,7 +421,7 @@ Es gibt zwei Arten von Sicherung. Sie werden unterschiedlich behandelt:
 | | |
 |---|---|
 | **Wo** | `/config/ha_percyta_db_backups/`, Dateiname `home-assistant_v2_JJJJMMTT_HHMMSS.db` |
-| **Vor dem Kopieren** | Der freie Speicher wird geprüft (Datenbankgröße + 512 MB Reserve). Die Kopie ist ein konsistenter Schnappschuss, während Home Assistant weiterläuft und wird mit `PRAGMA quick_check` geprüft; erst dann bekommt sie ihren endgültigen Namen. Bricht eine Kopie ab, bleibt eine `*.part`-Datei – sie wird beim nächsten Lauf entfernt. |
+| **Vor dem Kopieren** | Der freie Speicher wird geprüft (Datenbankgröße + 512 MB Reserve). Die Kopie ist ein konsistenter Schnappschuss, während Home Assistant weiterläuft und wird mit `PRAGMA quick_check` geprüft; erst dann bekommt sie ihren endgültigen Namen. Bricht eine Kopie ab (z. B. Neustart oder Speicher voll), bleibt eine `*.part`-Datei liegen. Seit 1.2.8 zeigen das Fenster **💾 Sicherungen der Datenbank** und die Pflege-Center-Kachel solche Reste mit Größe und **Löschen**-Button; die nächste Kopie entfernt sie außerdem zuerst. |
 | **Wie viele bleiben** | **Die letzten 2 Kopien.** Jede neue Kopie löscht automatisch die älteren – nur eigene Dateien von HA Percyta in diesem Ordner, nie etwas anderes. |
 | **Löschen nach Alter?** | **Nein.** Eine Kopie bleibt, bis eine neuere sie aus den letzten 2 verdrängt oder du sie selbst löschst. |
 | **Speicher knapp** | **„♻️ Vorhandene Percyta-Kopie ersetzen“** löscht die vorhandenen Kopien *vor* der neuen (nur, wenn der Platz danach reicht). |

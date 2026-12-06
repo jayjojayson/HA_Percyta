@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 DOMAIN = "ha_percyta"
-VERSION = "1.2.7"
+VERSION = "1.2.8"
 
 # Konfigurations-/Options-Keys
 CONF_OUTPUT_DIR = "output_dir"
@@ -83,6 +83,13 @@ WS_TYPE_SCAN_SUBSCRIBE = "ha_percyta/scan_subscribe"
 WS_TYPE_AUTOMATION_TEST = "ha_percyta/automation_test"
 WS_TYPE_RESOLVED_CLEAR = "ha_percyta/resolved_clear"
 WS_TYPE_LOG_ACK = "ha_percyta/log_ack"
+# Erster Scan nach dem Start von Home Assistant: sobald das Panel geöffnet wird, spätestens
+# nach so vielen Sekunden (None = nur beim Öffnen des Panels). Bis dahin sind Geräte und
+# Integrationen verbunden (sonst zählen sie fälschlich als „nicht verfügbar“).
+FIRST_SCAN_DELAY = 120
+WS_TYPE_ORPHAN_OK = "ha_percyta/orphan_ok"
+# Höchstzahl gemerkter „gewollter“ Datenleichen.
+ORPHAN_OK_MAX = 2000
 # Quittierte Log-Fehler, die nicht mehr im System-Log stehen, nach dieser Zeit vergessen.
 LOG_ACK_KEEP_DAYS = 30
 

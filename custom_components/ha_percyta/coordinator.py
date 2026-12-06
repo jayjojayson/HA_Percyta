@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import logging
 import os
@@ -38,13 +39,14 @@ from .const import (
     DEFAULT_WRITE_REPORT,
     DOMAIN,
     EVENT_NEW_FINDINGS,
-    FINDING_STATUSES,
     FINDINGS_STORAGE_KEY,
     FINDINGS_STORAGE_VERSION,
+    FINDING_STATUSES,
     HISTORY_NAMES,
     LOG_ACK_KEEP_DAYS,
     MAX_HISTORY,
     MAX_RESOLVED,
+    ORPHAN_OK_MAX,
     OVERRIDES_STORAGE_KEY,
     OVERRIDES_STORAGE_VERSION,
     RESOLVED_KEEP_DAYS,
@@ -52,12 +54,13 @@ from .const import (
     RISK_LEVELS,
     SCAN_STEPS,
     SIGNAL_SCAN_PROGRESS,
-    SNAPSHOT_ITEM_KEYS,
     SNAPSHOT_ITEMS,
+    SNAPSHOT_ITEM_KEYS,
     SNAPSHOT_STORAGE_KEY,
     SNAPSHOT_STORAGE_VERSION,
     SNOOZE_MAX_DAYS,
 )
+from .findings import _db_orphan_findings
 from .report import generate_report
 from .scanner import HAPercytaScanner
 
@@ -95,7 +98,16 @@ class HAPercytaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.finding_states: dict[str, dict[str, Any]] = {}
         # Quittierte Log-Fehler: Schlüssel → {"at": Zeitpunkt, "ts": letzter Zeitpunkt, "count": Anzahl}.
         self.log_acks: dict[str, dict[str, Any]] = {}
+        # Datenleichen, die der Nutzer als gewollt markiert hat (Entität kommt z. B. wieder):
+        # Entitäts-ID → {"at": Zeitpunkt}. Gilt dauerhaft, bis der Nutzer es zurücknimmt.
+        self.orphan_ok: dict[str, dict[str, Any]] = {}
         self.resolved_findings: list[dict[str, Any]] = []
+        # Gespeicherte Stände werden erst nach dem Start geladen (bremst den Start von HA nicht).
+        self._loaded = False
+        self._load_lock = asyncio.Lock()
+        # Panel geöffnet, aber noch kein Scan-Ergebnis → ersten Scan vorziehen.
+        self.first_scan_wanted = asyncio.Event()
+        self.first_scan_done = False
 
         # Scan-Fortschritt fürs Panel: laufender Scan und Dauer je Schritt des letzten Scans.
         self._scan_run: dict[str, Any] | None = None
@@ -120,6 +132,35 @@ class HAPercytaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     @property
     def _output_dir(self) -> str:
         return self.entry.options.get(CONF_OUTPUT_DIR, DEFAULT_OUTPUT_DIR)
+
+    async def async_ready(self) -> None:
+        """Gespeicherte Stände einmalig laden – vor jedem Scan und jeder Änderung."""
+        if self._loaded:
+            return
+        async with self._load_lock:
+            if self._loaded:
+                return
+            await asyncio.gather(
+                self.async_load_overrides(),
+                self.async_load_baseline(),
+                self.async_load_finding_states(),
+            )
+            self._loaded = True
+
+    @property
+    def scanning(self) -> bool:
+        """Läuft gerade ein Scan?"""
+        return self._scan_run is not None
+
+    @callback
+    def request_first_scan(self) -> None:
+        """Panel wurde geöffnet: ersten Scan anstoßen, falls noch keiner gelaufen ist."""
+        if self.data is not None:
+            return
+        self.first_scan_wanted.set()
+        if self.first_scan_done and not self.scanning:
+            # Der erste Scan ist schon gelaufen, aber gescheitert → beim Öffnen erneut versuchen.
+            self.hass.async_create_task(self.async_request_refresh())
 
     async def async_load_overrides(self) -> None:
         """Manuelle Risiko-Overrides aus dem Store laden."""
@@ -251,6 +292,7 @@ class HAPercytaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     async def async_set_override(self, entry_id: str, level: str | None) -> dict:
         """Setzt oder entfernt den manuellen Risiko-Override einer Integration."""
+        await self.async_ready()
         if not entry_id:
             return {"error": "entry_id fehlt."}
         if level in RISK_LEVELS:
@@ -320,6 +362,9 @@ class HAPercytaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         resolved = data.get("resolved")
         if isinstance(resolved, list):
             self.resolved_findings = [r for r in resolved if isinstance(r, dict)]
+        ook = data.get("orphan_ok")
+        if isinstance(ook, dict):
+            self.orphan_ok = {str(k): v for k, v in ook.items() if isinstance(v, dict)}
         acks = data.get("log_acks")
         if isinstance(acks, dict):
             self.log_acks = {str(k): v for k, v in acks.items() if isinstance(v, dict)}
@@ -328,7 +373,8 @@ class HAPercytaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         try:
             await self._findings_store.async_save(
                 {"states": self.finding_states, "resolved": self.resolved_findings,
-                 "log_acks": getattr(self, "log_acks", {})}
+                 "log_acks": getattr(self, "log_acks", {}),
+                 "orphan_ok": getattr(self, "orphan_ok", {})}
             )
         except Exception as err:  # noqa: BLE001
             _LOGGER.debug("Befund-Status konnte nicht gespeichert werden: %s", err)
@@ -446,11 +492,12 @@ class HAPercytaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
         if track:
             evaluated = set(data.get("findings_evaluated") or [])
+            suppressed = set(data.get("findings_suppressed") or [])
             by_id = {f["id"]: f for f in findings}
             previous = {f["id"]: f for f in (getattr(self, "data", None) or {}).get("findings", [])}
             for fid in list(self.finding_states):
-                if fid in by_id:
-                    continue
+                if fid in by_id or fid in suppressed:
+                    continue  # vorhanden bzw. nur vom Nutzer als gewollt markiert
                 ftype = fid.split(":", 1)[0]
                 if ftype not in evaluated:
                     continue  # Quelle in diesem Scan nicht auswertbar → nichts ableiten
@@ -544,6 +591,7 @@ class HAPercytaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     async def async_ack_log(self, keys: list[str], ack: bool) -> dict:
         """Log-Fehler quittieren (ack=True) oder wieder öffnen (ack=False)."""
+        await self.async_ready()
         data = self.data
         if not data:
             return {"error": "Noch kein Scan-Ergebnis vorhanden."}
@@ -565,8 +613,62 @@ class HAPercytaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.async_set_updated_data(data)
         return {"success": True, "updated": updated}
 
+    # ------------------------------------------------------------------ #
+    # Datenleichen als „gewollt“ markieren (z. B. Entität, die ihre Integration
+    # zeitweise löscht und später wieder anlegt)
+    # ------------------------------------------------------------------ #
+    def _apply_orphan_ok(self, data: dict[str, Any]) -> None:
+        """Markiert gewollte Datenleichen und rechnet Befund und Zähler ohne sie neu."""
+        db = data.get("database")
+        if not isinstance(db, dict) or not isinstance(db.get("orphans"), list):
+            return
+        orphans = db["orphans"]
+        # Rohwerte einmal je Scan merken – das Markieren kann mehrfach neu rechnen.
+        db.setdefault("orphans_total_all", db.get("orphans_total", len(orphans)))
+        db.setdefault("orphans_rows_all", db.get("orphans_rows", 0))
+        ok_rows = ok_n = 0
+        for o in orphans:
+            o["ok"] = str(o.get("id")) in self.orphan_ok
+            if o["ok"]:
+                ok_n += 1
+                ok_rows += int(o.get("states") or 0) + int(o.get("stats") or 0)
+        db["orphans_ok"] = ok_n
+        db["orphans_total"] = max(0, int(db["orphans_total_all"] or 0) - ok_n)
+        db["orphans_rows"] = max(0, int(db["orphans_rows_all"] or 0) - ok_rows)
+        open_db = dict(db)
+        open_db["orphans"] = [o for o in orphans if not o["ok"]]
+        rebuilt = _db_orphan_findings({"database": open_db}) or []
+        findings = [f for f in (data.get("findings") or []) if f.get("type") != "db_orphans"]
+        findings.extend(rebuilt)
+        data["findings"] = findings
+        # Sind alle Datenleichen gewollt, fällt der Befund weg – das ist kein „Behoben“.
+        data["findings_suppressed"] = ["db_orphans"] if (ok_n and not rebuilt) else []
+
+    async def async_orphan_ok(self, ids: list[str], ok: bool) -> dict:
+        """Datenleichen als gewollt markieren (ok=True) oder die Markierung aufheben."""
+        await self.async_ready()
+        data = self.data
+        if not data:
+            return {"error": "Noch kein Scan-Ergebnis vorhanden."}
+        now = datetime.now(timezone.utc).isoformat()
+        for eid in ids:
+            if ok:
+                self.orphan_ok[str(eid)] = {"at": now}
+            else:
+                self.orphan_ok.pop(str(eid), None)
+        if len(self.orphan_ok) > ORPHAN_OK_MAX:
+            oldest = sorted(self.orphan_ok, key=lambda k: str(self.orphan_ok[k].get("at") or ""))
+            for k in oldest[: len(self.orphan_ok) - ORPHAN_OK_MAX]:
+                self.orphan_ok.pop(k, None)
+        self._apply_orphan_ok(data)
+        self._apply_finding_states(data, track=False)
+        await self._save_finding_states()
+        self.async_set_updated_data(data)
+        return {"success": True, "updated": len(ids)}
+
     async def async_clear_resolved(self) -> dict:
         """Leert die Liste „Zuletzt behoben“ (nur Percytas eigene Liste)."""
+        await self.async_ready()
         removed = len(self.resolved_findings)
         self.resolved_findings = []
         await self._save_finding_states()
@@ -583,6 +685,7 @@ class HAPercytaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         note: str | None = None,
     ) -> dict:
         """Setzt den Status eines oder mehrerer Befunde (nur Percytas eigene Liste)."""
+        await self.async_ready()
         if status not in FINDING_STATUSES:
             return {"error": f"Ungültiger Status: {status}"}
         data = self.data
@@ -686,6 +789,7 @@ class HAPercytaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         async_dispatcher_send(self.hass, SIGNAL_SCAN_PROGRESS, self.scan_status())
 
     async def _async_update_data(self) -> dict[str, Any]:
+        await self.async_ready()
         self._scan_begin()
         ok = False
         try:
@@ -734,6 +838,7 @@ class HAPercytaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
         # Befund-Status (bekannt/zurückgestellt/ausgeblendet) auflegen, Behobenes vermerken.
         acks_changed = self._apply_log_acks(data)
+        self._apply_orphan_ok(data)
         if self._apply_finding_states(data, track=True) or acks_changed:
             await self._save_finding_states()
 

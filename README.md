@@ -8,7 +8,7 @@
 
 <p align="center">
   <a href="https://hacs.xyz"><img src="https://img.shields.io/badge/HACS-custom-orange.svg" alt="HACS"></a>
-  <a href="https://github.com/jayjojayson/HA_Percyta/releases"><img src="https://img.shields.io/badge/version-1.2.7-blue.svg" alt="Version"></a>
+  <a href="https://github.com/jayjojayson/HA_Percyta/releases"><img src="https://img.shields.io/badge/version-1.2.8-blue.svg" alt="Version"></a>
   <a href="https://github.com/jayjojayson/HA_Percyta/actions/workflows/validate.yml"><img src="https://github.com/jayjojayson/HA_Percyta/actions/workflows/validate.yml/badge.svg" alt="Validate"></a>
   <a href="https://github.com/jayjojayson/HA_Percyta/releases"><img src="https://img.shields.io/github/downloads/jayjojayson/HA_Percyta/total.svg" alt="Downloads"></a>
   <a href="https://github.com/jayjojayson/HA_Percyta/blob/main/LICENSE"><img src="https://img.shields.io/github/license/jayjojayson/HA_Percyta.svg" alt="License"></a>
@@ -168,7 +168,11 @@ system from one panel.
   analysis is recalculated at most once per hour.
   - **🛠️ Edit database** (new in 1.2.2) – see [Database tools](#database-tools).
   - **🧟 Orphaned data** – entity IDs with history/statistics in the database that no longer exist
-    in Home Assistant, with row counts; select and delete them in one go.
+    in Home Assistant, with row counts; select and delete them in one go. Since 1.2.8 **✓** marks an entry as
+    *intended* – e.g. entities their integration removes while unavailable and creates again later (labels cannot be
+    used there because the entity no longer exists). Intended entries no longer count (finding, care center, care score);
+    The window *Delete data from the database* has the same **✓** (column *Intended*). *Show intended* lists them,
+    **↺** removes the mark.
 - **💾 Last HA backup** – time, age, size and name of the most recent backup right below the
   version line (click opens the backup page; older than 7 days is highlighted).
 - **Custom cards** – all Lovelace resources (custom card URLs) incl. storage size
@@ -196,6 +200,9 @@ system from one panel.
   **“New findings”** sensor and the `ha_percyta_new_findings` event (incl. type and names)
   enable automations. Updated custom cards are not counted as new.
 - **Auto scan** – optional at a configurable interval.
+- **Fast startup** – HA Percyta does not slow down Home Assistant's startup: setup only registers sensors, services
+  and the panel; stored data loads in the background. The first scan runs as soon as you open HA Percyta in the sidebar –
+  at the latest 2 minutes after Home Assistant has started (right away when the integration is reloaded).
 - **Markdown report** – optional file export per scan.
 
 > **Logo/branding:** The integration ships its own brand images (`custom_components/ha_percyta/brand/`). Home Assistant supports local brand images for custom integrations from **2026.3** – on older versions the logo will not show in the UI.
@@ -424,7 +431,7 @@ There are two kinds of backup. They are handled differently:
 | | |
 |---|---|
 | **Where** | `/config/ha_percyta_db_backups/`, file name `home-assistant_v2_YYYYMMDD_HHMMSS.db` |
-| **Before copying** | The free space is checked (database size + 512 MB reserve). The copy is a consistent snapshot taken while Home Assistant keeps running and is verified with `PRAGMA quick_check`; only then it gets its final name. A copy that is interrupted leaves a `*.part` file – it is removed on the next run. |
+| **Before copying** | The free space is checked (database size + 512 MB reserve). The copy is a consistent snapshot taken while Home Assistant keeps running and is verified with `PRAGMA quick_check`; only then it gets its final name. A copy that is interrupted (e.g. restart or full disk) leaves a `*.part` file. Since 1.2.8 the window **💾 Database backups** and the care center tile show such leftovers with their size and a **Delete** button; the next copy also removes them first. |
 | **How many are kept** | **The last 2 copies.** Every new copy automatically deletes the older ones – only HA Percyta's own files in that folder, never anything else. |
 | **Deleted by age?** | **No.** A copy stays until a newer one pushes it out of the last 2 or you delete it yourself. |
 | **Space is short** | **“♻️ Replace the existing Percyta copy”** deletes the existing copies *before* the new one is made (only if the space is then sufficient). |
