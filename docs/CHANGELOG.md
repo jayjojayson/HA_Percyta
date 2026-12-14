@@ -3,6 +3,42 @@
 All notable changes to **HA Percyta**. German version: [CHANGELOG_de.md](CHANGELOG_de.md).
 Older versions: see the [GitHub releases](https://github.com/jayjojayson/HA_Percyta/releases).
 
+## v1.2.9
+
+### 🎨 Design
+A fresher, more modern look – the colour of a tile or line now tells you its state at a glance.
+- **Care center tiles in their status colour:** instead of the thin coloured bar at the bottom, the whole tile is tinted in the colour of its state – green = all clean, orange = open tasks, blue = information/check. The tint is mixed into the theme's background, so it fits light and dark themes; on hover it gets a little stronger.
+- **One colour system for the whole panel:** the lines on the main page (integrations, apps, findings …), the finding categories, the care center preview and the *Risk & privacy* list use the same colours (red = high risk/errors).
+- **Home Assistant icons instead of emojis:** tiles, key figures, tools and lists show Home Assistant icons in a coloured badge. They look the same on every device (emojis differ between Windows, macOS, Android and iOS). The HTML export keeps the emojis.
+- **“✓ All clean” as a chip:** clean tiles show a green chip instead of a greyed-out button.
+- **Progress per area:** *Clean up & check* shows a progress bar (**“7 of 11 done”**), also in the care center preview on the main page.
+- **Maintenance need ring with gradient:** the ring runs in a colour gradient towards its level colour and glows softly.
+- **What the colours mean:** *Why?* in *Risk & privacy* and in the care center now explains the colours (green, orange, red, blue, grey).
+- **Finding details without a coloured left bar:** the icon next to the title already shows the status colour.
+- **System & maintenance tiles in grey:** last backup, database and configuration check are pure information and are now grey (orange when something needs attention, e.g. an old backup).
+- **Open tasks stand out:** in *Clean up & check* (and in the preview on the main page) tiles that still need doing get a stronger frame with a soft glow.
+- **Tiles that do not count are dashed:** *Configuration & dashboards* and *Turned-off automations* have a dashed frame and always come last – also in the preview. *Why?* explains both frames.
+- **Care center follows the page width:** *Wide view* / *Narrow view* from the main page now also applies to the care center (before it always had a fixed width).
+- **Tidier care center preview:** the buttons below the tiles (findings, database, replace entity, delete data, log) and the tile *Check configuration* are gone from the main page – the tiles and the care center (*System & maintenance*) lead to the same places.
+- **New README screenshots** in the current design.
+
+### ✨ New
+- **Clear TTS cache:** a small 🗑 button next to *TTS cache* in **Storage & system** and the tool **Clear TTS cache** in the care center empty the cache of spoken announcements – via the Home Assistant action `tts.clear_cache`, with a short explanation and a log entry.
+- **ESPHome & build files:** new box on the main page (*System & details*) with the size of the ESPHome and Tessera app data and their largest folders. For ESPHome Device Builder: **Reset build environment** (like *Clean All* in the ESPHome dashboard) and, from ESPHome 2026.12, **Remove outdated** (`esphome prune`) – with explanation, confirmation, progress and log entry. Tessera only accepts its clean-up through its own interface, so HA Percyta shows the size and opens Tessera (Settings → Build files).
+- **Marketplace (HACS): unused integrations & cards:** new box on the main page (*System & details*) and the tile *Unused extensions* in the care center. It lists everything installed via the Marketplace (built into Home Assistant since 2026.11; on older versions HACS) and marks what is not used anywhere – integrations that are not set up, cards that appear in no dashboard, automation, script or theme. **Uninstall …** removes them exactly like uninstalling in the Marketplace/HACS (cards including the dashboard resource), with explanation, confirmation and log entry. Integrations that are set up are never removed; when in doubt the status is “unclear” and nothing is flagged.
+- **Trend of the maintenance need:** below the introduction of the care center a small curve shows how the value developed, e.g. *11 days ago: 18 % → now 8 %* (hover shows every value). HA Percyta stores one value per scan (up to 120) in its own storage – recorded when you view a scan in HA Percyta, so scans you never open leave a gap. The trend starts with this version.
+- **Header with glass effect:** the header bar stays on top while scrolling, slightly transparent with a blur behind it, and gets a shadow as soon as you scroll.
+- **Placeholders while loading:** while the report loads or the first scan runs, grey softly pulsing outlines show where content will appear (no animation with *reduced motion*). The *Recent actions* list uses them too.
+- **Tables:** a bit more spacing, subtle stripes, a highlighted row on hover. Long tables (more than 25 rows) get their own scroll area with a fixed header.
+
+### 🐞 Fixes
+- The text *Data is being refreshed …* in the header was hard to read on a blue header bar – it now uses the header's text colour.
+- **First scan after startup sooner:** the first scan now runs in the background about 60 seconds after Home Assistant has started (was 2 minutes) – still only once Home Assistant has fully started, and earlier as soon as you open HA Percyta. Home Assistant's own startup does not get slower.
+- **Faster scan:** apps are now queried in parallel instead of one after another (saves a lot of time with many apps). The Marketplace card check only opens files when needed and remembers unchanged files until the next scan.
+
+### ⚠️ Notes
+- **Restart Home Assistant after updating** and reload the browser window.
+
 ## v1.2.8
 
 ### ✨ New

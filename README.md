@@ -8,7 +8,7 @@
 
 <p align="center">
   <a href="https://hacs.xyz"><img src="https://img.shields.io/badge/HACS-custom-orange.svg" alt="HACS"></a>
-  <a href="https://github.com/jayjojayson/HA_Percyta/releases"><img src="https://img.shields.io/badge/version-1.2.8-blue.svg" alt="Version"></a>
+  <a href="https://github.com/jayjojayson/HA_Percyta/releases"><img src="https://img.shields.io/badge/version-1.2.9-blue.svg" alt="Version"></a>
   <a href="https://github.com/jayjojayson/HA_Percyta/actions/workflows/validate.yml"><img src="https://github.com/jayjojayson/HA_Percyta/actions/workflows/validate.yml/badge.svg" alt="Validate"></a>
   <a href="https://github.com/jayjojayson/HA_Percyta/releases"><img src="https://img.shields.io/github/downloads/jayjojayson/HA_Percyta/total.svg" alt="Downloads"></a>
   <a href="https://github.com/jayjojayson/HA_Percyta/blob/main/LICENSE"><img src="https://img.shields.io/github/license/jayjojayson/HA_Percyta.svg" alt="License"></a>
@@ -39,17 +39,17 @@ system from one panel.
 ## Screenshots
 
 <p align="center">
-  <img src="docs/example.png" alt="Overview: key figures, risk distribution and all sections at a glance" width="100%">
-  <br><sub>Overview: key figures, risk distribution and all sections at a glance</sub>
+  <img src="docs/example.png" alt="Overview: key figures, risk &amp; privacy, care center preview and all sections – tinted in their status colour" width="100%">
+  <br><sub>Overview: key figures, risk &amp; privacy, care center preview and all sections – tinted in their status colour</sub>
   <br><br>
-  <img src="docs/example2.png" alt="Storage &amp; System: disk, RAM, CPU and the largest storage consumers" width="100%">
-  <br><sub>Storage &amp; System: disk, RAM, CPU and the largest storage consumers</sub>
+  <img src="docs/example2.png" alt="Care center: maintenance need with trend, progress and one tile per topic in its status colour" width="100%">
+  <br><sub>Care center: maintenance need with trend, progress and one tile per topic in its status colour</sub>
   <br><br>
-  <img src="docs/example3.png" alt="Global search across all tables and sections" width="100%">
-  <br><sub>Global search across all tables and sections</sub>
+  <img src="docs/example3.png" alt="Finding detail: diagnosis, step-by-step solution and direct links to fix it" width="100%">
+  <br><sub>Finding detail: diagnosis, step-by-step solution and direct links to fix it</sub>
   <br><br>
-  <img src="docs/example4.png" alt="Inventory &amp; integrations with risk rating and manual override" width="100%">
-  <br><sub>Inventory &amp; integrations with risk rating and manual override</sub>
+  <img src="docs/example4.png" alt="Reports: findings by category, filter by status and severity" width="100%">
+  <br><sub>Reports: findings by category, filter by status and severity</sub>
 </p>
 
 ## Features
@@ -122,7 +122,7 @@ system from one panel.
   relative to the size of your installation with a *“Why?”* breakdown, one tile per topic (orphaned data,
   entities and devices, unavailable entities, failing integrations, automation problems, findings, tokens,
   repairs, log errors, updates, last HA backup and last Percyta backup with their size, database, configuration check) and direct
-  actions. See [Care center](#-care-center-v122).
+  actions. Each tile is tinted in the colour of its state (green = all clean, orange = open tasks, blue = information/check). See [Care center](#-care-center-v122).
 - **❗ Important errors** – errors and critical messages from the HA system log; each entry is clickable
   and shows the affected integration, a possible cause and suggested fixes. See
   [Important errors with diagnosis](#-important-errors-with-diagnosis-v122).
@@ -202,7 +202,7 @@ system from one panel.
 - **Auto scan** – optional at a configurable interval.
 - **Fast startup** – HA Percyta does not slow down Home Assistant's startup: setup only registers sensors, services
   and the panel; stored data loads in the background. The first scan runs as soon as you open HA Percyta in the sidebar –
-  at the latest 2 minutes after Home Assistant has started (right away when the integration is reloaded).
+  at the latest about 60 seconds after Home Assistant has started (right away when the integration is reloaded).
 - **Markdown report** – optional file export per scan.
 
 > **Logo/branding:** The integration ships its own brand images (`custom_components/ha_percyta/brand/`). Home Assistant supports local brand images for custom integrations from **2026.3** – on older versions the logo will not show in the UI.
@@ -474,6 +474,20 @@ button on the right opens the matching window.
 **Recent actions** are shown 10 per page; **“Clear history”** empties the list and **“Delete automatically”**
 (never / 7 / 14 / 30 / 90 / 180 days) removes old entries on its own. The security log for secrets (show/copy) is kept.
 
+**Look (since 1.2.9).** Tiles, lines and finding categories are tinted in the colour of their state (green = all
+clean, orange = open tasks, red = high risk/errors, blue = information/check, grey = information only) – on the main page as
+well as in the care center; *Why?* explains the colours. Open tasks get a stronger frame with a soft glow, tiles that do
+not count towards the rating (*Configuration & dashboards*, *Turned-off automations*) a dashed frame – they always come
+last. The care center follows *Wide view* / *Narrow view* of the main page. Icons are Home Assistant icons in a coloured badge (the HTML export keeps emojis). Clean tiles show a
+green **✓ All clean** chip, *Clean up & check* shows a progress bar (**“7 of 11 done”**, also in the preview), the
+header bar stays on top with a glass effect while scrolling and long tables get their own scroll area with a fixed
+header. While loading or during the first scan, grey placeholders show where content will appear.
+
+**Trend (since 1.2.9).** Below the introduction of the care center a small curve shows how the maintenance need
+developed (e.g. *11 days ago: 18 % → now 8 %*; hover shows every value). HA Percyta stores one value per scan
+(up to 120) in its own storage in Home Assistant – recorded when you view the scan in HA Percyta, so scans you never
+look at leave a gap.
+
 **Maintenance need (0–100 %).** The ring shows how much there is to do – **0 % = everything is fine**
 (green ring); the higher the value, the more care your system needs. The colour follows the value:
 up to 10 % green, up to 35 % yellow, up to 60 % orange, above red. **“Why?”** shows how the value is
@@ -555,6 +569,50 @@ not changed. Acknowledgements of errors that are no longer in the log (e.g. afte
 - **Shortcuts in findings** – *Orphaned data* → delete, *Orphaned entities* → remove from the registry,
   *Database hotspot* → delete old history.
 
+### 🔊 Clear TTS cache (v1.2.9)
+
+Home Assistant keeps spoken announcements (text-to-speech) as audio files in `/config/tts`. A small 🗑 button next to
+*TTS cache* in **Storage & system** (largest storage consumers) and the tool **Clear TTS cache** in the care center
+empty it – HA Percyta calls the Home Assistant action `tts.clear_cache` (same as in the developer tools) after a short
+explanation and logs it. Settings, voices and automations stay; the next announcement is generated again.
+
+### 🧰 ESPHome & build files (v1.2.9)
+
+ESPHome and Tessera keep build folders, toolchains and caches in their app data – after a few updates that is often
+several GB. The box **ESPHome & build files** (main page, *System & details*) shows the size per app and its largest
+folders (from the Supervisor's storage overview).
+
+- **ESPHome Device Builder:** **Reset build environment** deletes the build folders of all devices, the downloaded
+  toolchains and the caches – like *Clean All* in the ESPHome dashboard. YAML configurations, secrets and device info
+  stay; the next build of each device downloads the toolchains again and takes longer. Running compile/install jobs in
+  ESPHome are cancelled. From ESPHome 2026.12, **Remove outdated** (`esphome prune`) removes only toolchain versions
+  ESPHome no longer uses plus the PlatformIO download cache. HA Percyta uses the same connection to the Device Builder
+  as Home Assistant's ESPHome integration, shows the progress and logs the action. Requires the current ESPHome Device
+  Builder (with the `/ws` interface).
+- **Tessera:** Tessera cleans up its build files itself (Tessera → Settings → Build files, optionally automatically
+  after each build). For security, Tessera only accepts this command through its own interface, so HA Percyta shows the
+  size and opens Tessera.
+
+### 📦 Marketplace (HACS): unused integrations & cards (v1.2.9)
+
+“Just trying it out” often leaves leftovers. The box **Marketplace: unused integrations & cards** (main page,
+*System & details*) lists everything installed via the Marketplace with type, version, size and usage – plus the tile
+**Unused extensions** in the care center (does not count towards the maintenance need). Since Home Assistant 2026.11
+HACS is built in as the **Marketplace**; on older versions HA Percyta uses HACS and the box is called *HACS* instead.
+
+- **Integration unused:** not set up and not loaded by Home Assistant (not via YAML either).
+- **Card in use:** a card type used in a dashboard (`custom:…`) belongs to the card – found in its files or matching its
+  name (e.g. `mushroom` → `custom:mushroom-entity-card`) – or one of its elements appears (e.g. `card_mod`).
+- **Card unused:** its own card type can be recognised and appears in no dashboard, automation, script or theme.
+- **Unclear:** HA Percyta could not tell for sure (e.g. an extension or style module without a card type of its own, or a
+  dashboard that could not be read) – nothing is reported as unused then. Cards used only in other places (e.g. `extra_module_url`) may not be
+  detected, so take a quick look before removing.
+
+**Uninstall …** works exactly like uninstalling in the Marketplace (or HACS): it deletes the files – for cards also the dashboard
+resource. Integrations that are set up cannot be removed here. After removing an integration, restart Home
+Assistant; after removing a card, reload the browser window. You can reinstall anything via HACS at any time.
+The Marketplace, HACS and HA Percyta themselves are never offered. Each removal is logged.
+
 > **Expected log entry when replacing:** the recorder writes *“Cannot migrate history for
 > entity_id … because the new entity_id is already in use”*. That is intended – it is exactly why
 > the new entity keeps writing into the existing history of the old ID.
@@ -574,7 +632,7 @@ See [CHANGELOG.md](docs/CHANGELOG.md) (German: [docs/CHANGELOG_de.md](docs/CHANG
 ## Note
 
 Scans only **read** – they do not change anything in your installation. Changes only happen
-through the action buttons (database tools, orphaned entities, token revocation, automations on/off),
+through the action buttons (database tools, orphaned entities, token revocation, automations on/off, ESPHome build environment, TTS cache, uninstall via Marketplace/HACS),
 and only when you start them yourself (with confirmation and, where it matters, a backup). HA Percyta stores its own data (risk overrides, finding status and
 history, “recently resolved”, comparison data for “new since last scan”, the action log).
 Reports are stored locally in the chosen output directory.

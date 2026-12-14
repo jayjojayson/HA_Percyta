@@ -12,14 +12,14 @@ const LOGO_URL = "/ha_percyta_static/logo.png";
 // Gruppen der Boxen auf der Übersicht (Reihenfolge = Anzeige).
 const SECTION_GROUPS = [
   ["grp_security", ["integrations", "addons", "sysaccess", "cloud", "secrets", "users", "tokens"]],
-  ["grp_system", ["system", "inventory", "findings", "database", "errors", "cards", "blueprints"]],
+  ["grp_system", ["system", "inventory", "findings", "database", "buildenv", "hacs", "errors", "cards", "blueprints"]],
 ];
 // Material-Design-Icons von Home Assistant je Box (Fallback: Emoji aus dem Titel).
 const SECTION_ICONS = {
   integrations: "mdi:puzzle-outline", addons: "mdi:apps", sysaccess: "mdi:cog-outline", cloud: "mdi:cloud-upload-outline",
   secrets: "mdi:lock-outline", users: "mdi:account-multiple-outline", tokens: "mdi:key-outline", system: "mdi:harddisk",
   inventory: "mdi:chart-box-outline", findings: "mdi:compass-outline", database: "mdi:database-outline",
-  errors: "mdi:alert-circle-outline", cards: "mdi:cards-outline", blueprints: "mdi:floor-plan",
+  errors: "mdi:alert-circle-outline", cards: "mdi:cards-outline", blueprints: "mdi:floor-plan", buildenv: "mdi:chip", hacs: "mdi:storefront-outline",
 };
 
 const STR = {
@@ -201,6 +201,23 @@ const STR = {
 const SEV_ORDER = { high: 0, medium: 1, low: 2, info: 3 };
 const CATEGORIES = ["security", "automations", "integrity", "orphans", "config", "storage"];
 const CAT_ICON = { security: "🛡️", automations: "🤖", integrity: "🔗", orphans: "🧹", config: "🧩", storage: "💾" };
+// Home-Assistant-Icons (mdi) statt Emojis – das Emoji bleibt Ersatz (ohne HA bzw. im HTML-Export).
+const CAT_MDI = {
+  all: "mdi:compass-outline", security: "mdi:shield-outline", automations: "mdi:robot-outline", integrity: "mdi:link-variant",
+  orphans: "mdi:broom", config: "mdi:view-dashboard-edit-outline", storage: "mdi:content-save-outline",
+};
+const CARE_MDI = {
+  dbo: "mdi:database-remove-outline", hacs: "mdi:package-variant-closed-remove", rest: "mdi:ghost-outline", dev: "mdi:cellphone-off", unav: "mdi:lan-disconnect",
+  int: "mdi:power-plug-off-outline", auto: "mdi:robot-confused-outline", conf: "mdi:view-dashboard-edit-outline",
+  off: "mdi:pause-circle-outline", fnd: "mdi:compass-outline", tok: "mdi:key-alert-outline", rep: "mdi:tools",
+  err: "mdi:alert-circle-outline", upd: "mdi:update", bk: "mdi:backup-restore", pbk: "mdi:folder-zip-outline",
+  db: "mdi:database-outline", cfg: "mdi:file-check-outline",
+};
+const TOOL_MDI = {
+  "🔁": "mdi:swap-horizontal", "✏️": "mdi:rename-outline", "🗑️": "mdi:delete-sweep-outline", "🧹": "mdi:broom",
+  "👻": "mdi:ghost-off-outline", "💾": "mdi:content-save-outline", "🗄️": "mdi:database-search-outline", "🧭": "mdi:compass-outline",
+  "🔊": "mdi:account-voice",
+};
 const TYPE_ICON = {
   broken_reference: "🔗", integration_not_loaded: "🔌", unavailable_entities: "📡", orphaned_entities: "👻",
   unused_automation: "💤", unused_script: "💤", stale_token: "🗝️", high_risk_integration: "⚠️",
@@ -911,7 +928,7 @@ const XSTR = {
     jl_cl_purge: "🧹 Recorder löscht alles älter als {days} Tage …", jl_cl_repack: "📦 Danach wird die Datenbank verkleinert (VACUUM) …",
     jl_rg_remove: "👻 Entferne {n} Entität(en) aus der Registry", jl_rg_purge: "🗑️ Lösche ihren Verlauf und ihre Statistik", jl_dv_remove: "📵 Entferne {n} Gerät(e)",
     jl_done: "✅ Fertig", jl_done_bg: "✅ Erledigt – der Recorder räumt im Hintergrund noch nach", jl_failed: "❌ Fehlgeschlagen: {code}",
-    cc_open: "Pflege-Center öffnen", cc_todo: "{n} Aufgaben offen", cc_all_ok: "✓ Alles in Ordnung",
+    cc_open: "Pflege-Center öffnen", clr_t: "Was die Farben bedeuten", clr_ok: "Grün – alles in Ordnung: Hier ist nichts zu tun.", clr_warn: "Orange – offene Aufgabe oder mittleres Risiko: lohnt einen Blick.", clr_bad: "Rot – hohes Risiko oder Fehler: am besten zuerst ansehen.", clr_info: "Blau – Hinweis zum Prüfen: kein Fehler; ob etwas zu tun ist, entscheidest du selbst.", clr_none: "Grau – reine Information ohne Bewertung (z. B. Größe der Datenbank, letzte Sicherung).", clr_note: "Die Farben gelten für Kacheln, Zeilen, Kategorien und Zahlen – auf der Hauptseite wie im Pflege-Center.", clr_ring: "Der Ring des Pflegebedarfs hat eigene Stufen (siehe unten).", clr_todo: "Kräftiger, leuchtender Rahmen – offene Aufgabe, die in den Pflegebedarf einfließt.", clr_dash: "Gestrichelter Rahmen – zählt nicht zur Bewertung; ob etwas zu tun ist, entscheidest du selbst.", cc_noscore: "Zählt nicht zur Bewertung", cc_prog: "{a} von {b} erledigt", cc_hist_t: "Verlauf", cc_hist_cmp: "{a}: {o} % → jetzt {n} %", cc_hist_none: "wird ab jetzt bei jedem Scan ergänzt, den du in HA Percyta ansiehst.", cc_todo: "{n} Aufgaben offen", cc_all_ok: "✓ Alles in Ordnung",
     cc_l_findings: "Befunde", cc_l_db: "Datenbank (Recorder)", cc_h_todo: "🧽 Aufräumen & Prüfen", cc_h_system: "🩺 System & Wartung",
     cc_h_tools: "🛠️ Werkzeuge", cc_h_log: "📜 Letzte Aktionen",
     sc_row_t: "Zur Kachel in „Aufräumen & Prüfen“ springen",
@@ -1057,6 +1074,9 @@ const XSTR = {
     sm_integrations: "{n} installiert · {c} eigene", sm_installed: "{n} installiert", sm_sysaccess: "{n} mit Systembezug",
     sm_none: "keine", sm_secrets: "in {n} Integrationen", sm_users: "{a} Admin · {u} Benutzer", sm_tokens: "{l} Langzeit · {s} ungenutzt",
     sm_system: "RAM {r} · CPU {c}", sm_inventory: "{a} Automationen · {u} nicht verfügbar", sm_updates: "{n} Updates", sm_update1: "1 Update",
+    sec_hacs: "📦 {src}: ungenutzte Integrationen & Cards", sm_hacs: "{u} ungenutzt von {n}", hacs_intro: "Alles, was du per {src} installiert hast – „mal eben ausprobieren“ hinterlässt oft Reste. Ungenutzt heißt: Die Integration ist nicht eingerichtet bzw. der Kartentyp der Card (custom:…) kommt in keinem Dashboard, keiner Automation, keinem Skript und keinem Theme vor. Bei „unklar“ konnte HA Percyta das nicht sicher feststellen.", hacs_th_kind: "Art", hacs_th_state: "Nutzung", hacs_cat_int: "Integration", hacs_cat_card: "Dashboard-Card", hacs_unused: "ungenutzt", hacs_used: "in Benutzung", hacs_unclear: "unklar", hacs_remove: "Deinstallieren …", hacs_none: "Per {src} sind keine Integrationen oder Cards installiert.", hacs_all_used: "✓ Alles, was per {src} installiert ist, wird genutzt.", hacs_r_entry: "Eingerichtet (Integrationseintrag vorhanden).", hacs_r_loaded: "Von Home Assistant geladen (z. B. per YAML).", hacs_r_not_loaded: "Nicht eingerichtet und nicht geladen.", hacs_r_no_domain: "Die Domain ist unbekannt – Nutzung unklar.", hacs_r_found: "Kommt in einem Dashboard, einer Automation, einem Skript oder Theme vor.", hacs_r_not_found: "Kommt in keinem Dashboard, keiner Automation, keinem Skript und keinem Theme vor.", hacs_r_no_elements: "Kein eigener Kartentyp erkennbar (z. B. eine Erweiterung oder ein Style-Modul) – Nutzung unklar.", hacs_r_dash_incomplete: "Nicht alle Dashboards waren lesbar – Nutzung unklar.", hacs_r_x: "", hacs_title: "📦 Per {src} deinstallieren", hacs_what: "Was passiert?", hacs_w_int: "{src} entfernt den Ordner der Integration unter custom_components – genau so, als würdest du sie dort selbst entfernen.", hacs_w_card: "{src} entfernt die Dateien der Card unter www/community und ihre Dashboard-Ressource – genau so, als würdest du sie dort selbst entfernen.", hacs_w_why_not_loaded: "Grund: Die Integration ist nicht eingerichtet und wird von Home Assistant nicht geladen.", hacs_w_why_not_found: "Grund: Die Card kommt in keinem Dashboard, keiner Automation, keinem Skript und keinem Theme vor.", hacs_w_why_no_domain: "Die Domain dieser Integration ist unbekannt – HA Percyta kann die Nutzung nicht prüfen.", hacs_w_why_no_elements: "Kein eigener Kartentyp erkennbar (z. B. eine Erweiterung oder ein Style-Modul) – HA Percyta kann die Nutzung nicht sicher prüfen.", hacs_w_why_dash_incomplete: "Nicht alle Dashboards waren lesbar – HA Percyta kann die Nutzung nicht sicher prüfen.", hacs_w_why_x: "", hacs_w_int_after: "Danach Home Assistant neu starten, damit die Integration ganz entladen ist.", hacs_w_card_after: "Danach das Browser-Fenster neu laden.", hacs_w_back: "Du kannst sie jederzeit wieder per {src} installieren.", hacs_unclear_warn: "Die Nutzung ist unklar – deinstalliere nur, wenn du sicher bist, dass du sie nicht mehr brauchst.", hacs_confirm: "Ich möchte das jetzt deinstallieren.", hacs_go: "Deinstallieren", hacs_done_int: "✔ Deinstalliert – bitte Home Assistant neu starten.", hacs_done_card: "✔ Deinstalliert – bitte das Browser-Fenster neu laden.", cc_hacs: "Ungenutzte Erweiterungen", cc_hacs_d: "Per Marketplace (HACS) installierte Integrationen und Cards, die nirgends genutzt werden. Zählt nicht zum Pflegebedarf.", a_hacs_remove: "Per Marketplace/HACS deinstalliert", e_hacs_unavailable: "Weder der Marketplace noch HACS ist geladen.", e_hacs_not_installed: "Nicht (mehr) per Marketplace/HACS installiert.", e_hacs_protected: "Der Marketplace, HACS und HA Percyta lassen sich hier nicht deinstallieren.", e_hacs_in_use: "Die Integration ist eingerichtet bzw. geladen – bitte erst in Home Assistant entfernen.", e_hacs_busy: "Das wird gerade installiert – bitte kurz warten.", e_hacs_failed: "Das Deinstallieren hat nicht geklappt.",
+    tts_btn_title: "TTS-Cache leeren", tts_title: "🔊 TTS-Cache leeren", tts_intro: "Home Assistant speichert gesprochene Ansagen (Text-to-Speech) als Audiodateien unter /config/tts, damit dieselbe Ansage beim nächsten Mal schneller abgespielt wird. Über die Zeit sammelt sich da einiges an.", tts_what: "Was passiert?", tts_w1: "HA Percyta ruft die Home-Assistant-Aktion tts.clear_cache auf – genau wie in den Entwicklerwerkzeugen.", tts_w2: "Gelöscht werden nur die zwischengespeicherten Audiodateien; Einstellungen, Stimmen und Automationen bleiben.", tts_w3: "Die erste Ansage danach dauert einen Moment länger, weil sie neu erzeugt wird.", tts_size: "Aktuell belegt: {s}.", tts_go: "Leeren", ct_tts: "Zwischengespeicherte Sprachausgaben löschen – aktuell {s}.", ct_tts_na: "Zwischengespeicherte Sprachausgaben (Text-to-Speech) löschen.", a_tts_clear: "TTS-Cache geleert", e_tts_unavailable: "Die TTS-Integration ist nicht geladen – es gibt keinen TTS-Cache zu leeren.",
+    sec_buildenv: "🧰 ESPHome & Build-Dateien", be_intro: "ESPHome und Tessera legen beim Kompilieren Build-Ordner, Toolchains und Caches an – die wachsen mit jedem Update. Zurücksetzen gibt den Platz frei, der nächste Build lädt das Nötige wieder herunter.", be_data: "Daten der App", be_running: "läuft", be_stopped: "gestoppt", be_reset: "Build-Umgebung zurücksetzen …", be_prune: "Veraltetes entfernen …", be_open_esphome: "ESPHome öffnen", be_open_tessera: "Tessera öffnen", be_ver: "Device Builder {s} · ESPHome {e}", be_du: "Builds {b} · Toolchains {t} · Cache {c}", be_jobs: "{n} Auftrag/Aufträge laufen", be_p_build: "Build-Ordner", be_p_idf: "ESP-IDF & Compile-Cache", be_p_pio: "PlatformIO", be_p_esphome: "ESPHome-Pakete", be_p_cache: "Cache", be_p_ext: "Externe Komponenten", be_p_storage: "Geräte-Infos", be_p_pkg: "Pakete", be_no_dash: "Die ESPHome-Integration kennt den Device Builder (noch) nicht – deshalb lässt er sich hier nicht zurücksetzen. Das geht direkt im ESPHome-Dashboard.", be_tessera_note: "Tessera räumt seine Build-Dateien selbst auf: in Tessera unter Einstellungen → Build-Dateien (nur die Build-Ordner oder alles, auf Wunsch automatisch nach jedem Build). Tessera nimmt diesen Befehl aus Sicherheitsgründen nur über die eigene Oberfläche an – deshalb führt der Button dorthin.", be_dlg_intro: "{n} belegt derzeit {s}.", be_w_jobs: "Laufende Kompilier- und Installationsaufträge in ESPHome werden dabei abgebrochen.", be_rs_title: "🧰 ESPHome: Build-Umgebung zurücksetzen", be_rs_what: "Was passiert?", be_rs_w1: "Gelöscht werden die Build-Ordner aller Geräte, die heruntergeladenen Toolchains (PlatformIO, ESP-IDF) und die Caches – wie „Clean All“ im ESPHome-Dashboard.", be_rs_w2: "Deine YAML-Konfigurationen, Secrets und Geräte-Infos bleiben unverändert.", be_rs_w3: "Der nächste Build je Gerät lädt die Toolchains neu herunter und kompiliert alles von vorn – das kann deutlich länger dauern, auf einem Raspberry Pi eine halbe Stunde und mehr.", be_rs_warn: "Hilft auch, wenn Builds nach einem ESPHome-Update mit seltsamen Fehlern abbrechen.", be_rs_confirm: "Ich habe verstanden, dass der nächste Build länger dauert.", be_rs_go: "Zurücksetzen", be_pr_title: "🧰 ESPHome: Veraltetes entfernen", be_pr_what: "Was passiert?", be_pr_w1: "Entfernt werden der Download-Cache von PlatformIO sowie ESP-IDF-, Arduino- und SDK-Versionen samt Toolchains, die diese ESPHome-Version nicht mehr nutzt („esphome prune“).", be_pr_w2: "Build-Ordner, YAML-Konfigurationen und Secrets bleiben.", be_pr_w3: "Geräte, die noch eine ältere Version verlangen, laden sie beim nächsten Build wieder herunter.", be_pr_warn: "Schonender als das Zurücksetzen – ideal nach ESPHome-Updates.", be_pr_confirm: "Ich möchte das Veraltete jetzt entfernen.", be_pr_go: "Entfernen", be_starting: "Auftrag wird an ESPHome übergeben …", be_queued: "Wartet in ESPHome … ({t})", be_running_job: "ESPHome räumt auf … ({t}) – du kannst das Fenster schließen, es läuft weiter.", be_done: "✔ Erledigt – die Größen werden neu gemessen.", be_failed: "ESPHome meldet einen Fehler", be_cancelled: "Der Auftrag wurde in ESPHome abgebrochen.", a_esphome_reset: "ESPHome: Build-Umgebung zurückgesetzt", a_esphome_prune: "ESPHome: Veraltetes entfernt", e_esphome_no_dashboard: "Die ESPHome-Integration kennt den Device Builder nicht.", e_esphome_unreachable: "ESPHome Device Builder nicht erreichbar – läuft die App?", e_esphome_old: "Diese Version des ESPHome Device Builders unterstützt das noch nicht – bitte ESPHome aktualisieren.", e_esphome_no_prune: "„Veraltetes entfernen“ gibt es erst ab ESPHome 2026.12.", e_esphome_timeout: "ESPHome hat nicht rechtzeitig geantwortet.", e_esphome_failed: "ESPHome hat den Auftrag abgelehnt.", e_confirm_required: "Bitte zuerst bestätigen.",
     sm_findings: "{h} hoch · {m} mittel · {l} niedrig", sm_database: "{r} Zeilen · {o} Datenleichen", sm_db_pending: "wird ausgewertet …",
     sm_errors: "letzter {a}",
     fh_title: "ℹ️ Was bedeuten Offen, Erlaubt, Zurückgestellt und Ausgeblendet?",
@@ -1394,7 +1414,7 @@ const XSTR = {
     jl_cl_purge: "🧹 Recorder deletes everything older than {days} days …", jl_cl_repack: "📦 Afterwards the database is shrunk (VACUUM) …",
     jl_rg_remove: "👻 Removing {n} entity(ies) from the registry", jl_rg_purge: "🗑️ Deleting their history and statistics", jl_dv_remove: "📵 Removing {n} device(s)",
     jl_done: "✅ Done", jl_done_bg: "✅ Done – the recorder is still tidying up in the background", jl_failed: "❌ Failed: {code}",
-    cc_open: "Open care center", cc_todo: "{n} open tasks", cc_all_ok: "✓ All good",
+    cc_open: "Open care center", clr_t: "What the colours mean", clr_ok: "Green – all fine: nothing to do here.", clr_warn: "Orange – open task or medium risk: worth a look.", clr_bad: "Red – high risk or error: best look at it first.", clr_info: "Blue – note to check: not an error; you decide whether anything needs doing.", clr_none: "Grey – information only, no rating (e.g. database size, last backup).", clr_note: "The colours apply to tiles, lines, categories and numbers – on the main page as well as in the care center.", clr_ring: "The maintenance need ring has its own levels (see below).", clr_todo: "Strong frame with glow – open task that counts towards the maintenance need.", clr_dash: "Dashed frame – does not count towards the rating; you decide whether anything needs doing.", cc_noscore: "Does not count towards the rating", cc_prog: "{a} of {b} done", cc_hist_t: "Trend", cc_hist_cmp: "{a}: {o} % → now {n} %", cc_hist_none: "fills up from now on with every scan you view in HA Percyta.", cc_todo: "{n} open tasks", cc_all_ok: "✓ All good",
     cc_l_findings: "Findings", cc_l_db: "Database (Recorder)", cc_h_todo: "🧽 Clean up & check", cc_h_system: "🩺 System & upkeep",
     cc_h_tools: "🛠️ Tools", cc_h_log: "📜 Recent actions",
     sc_row_t: "Jump to the tile in “Clean up & check”",
@@ -1540,6 +1560,9 @@ const XSTR = {
     sm_integrations: "{n} installed · {c} custom", sm_installed: "{n} installed", sm_sysaccess: "{n} with system access",
     sm_none: "none", sm_secrets: "in {n} integrations", sm_users: "{a} admin · {u} users", sm_tokens: "{l} long-lived · {s} unused",
     sm_system: "RAM {r} · CPU {c}", sm_inventory: "{a} automations · {u} unavailable", sm_updates: "{n} updates", sm_update1: "1 update",
+    sec_hacs: "📦 {src}: unused integrations & cards", sm_hacs: "{u} unused of {n}", hacs_intro: "Everything you installed via {src} – “just trying it out” often leaves leftovers. Unused means: the integration is not set up, or the card’s type (custom:…) does not appear in any dashboard, automation, script or theme. “Unclear” means HA Percyta could not tell for sure.", hacs_th_kind: "Type", hacs_th_state: "Usage", hacs_cat_int: "Integration", hacs_cat_card: "Dashboard card", hacs_unused: "unused", hacs_used: "in use", hacs_unclear: "unclear", hacs_remove: "Uninstall …", hacs_none: "No integrations or cards are installed via {src}.", hacs_all_used: "✓ Everything installed via {src} is in use.", hacs_r_entry: "Set up (integration entry exists).", hacs_r_loaded: "Loaded by Home Assistant (e.g. via YAML).", hacs_r_not_loaded: "Not set up and not loaded.", hacs_r_no_domain: "The domain is unknown – usage unclear.", hacs_r_found: "Appears in a dashboard, automation, script or theme.", hacs_r_not_found: "Does not appear in any dashboard, automation, script or theme.", hacs_r_no_elements: "No card type of its own recognisable (e.g. an extension or style module) – usage unclear.", hacs_r_dash_incomplete: "Not all dashboards were readable – usage unclear.", hacs_r_x: "", hacs_title: "📦 Uninstall via {src}", hacs_what: "What happens?", hacs_w_int: "{src} removes the integration folder under custom_components – exactly as if you removed it there yourself.", hacs_w_card: "{src} removes the card files under www/community and its dashboard resource – exactly as if you removed it there yourself.", hacs_w_why_not_loaded: "Reason: the integration is not set up and not loaded by Home Assistant.", hacs_w_why_not_found: "Reason: the card does not appear in any dashboard, automation, script or theme.", hacs_w_why_no_domain: "This integration’s domain is unknown – HA Percyta cannot check its usage.", hacs_w_why_no_elements: "No card type of its own recognisable (e.g. an extension or style module) – HA Percyta cannot check its usage reliably.", hacs_w_why_dash_incomplete: "Not all dashboards were readable – HA Percyta cannot check its usage reliably.", hacs_w_why_x: "", hacs_w_int_after: "Then restart Home Assistant so the integration is fully unloaded.", hacs_w_card_after: "Then reload the browser window.", hacs_w_back: "You can reinstall it via {src} at any time.", hacs_unclear_warn: "Usage is unclear – only uninstall if you are sure you no longer need it.", hacs_confirm: "I want to uninstall this now.", hacs_go: "Uninstall", hacs_done_int: "✔ Uninstalled – please restart Home Assistant.", hacs_done_card: "✔ Uninstalled – please reload the browser window.", cc_hacs: "Unused extensions", cc_hacs_d: "Integrations and cards installed via the Marketplace (HACS) that are not used anywhere. Not part of the maintenance need.", a_hacs_remove: "Uninstalled via Marketplace/HACS", e_hacs_unavailable: "Neither the Marketplace nor HACS is loaded.", e_hacs_not_installed: "Not (or no longer) installed via Marketplace/HACS.", e_hacs_protected: "The Marketplace, HACS and HA Percyta cannot be uninstalled here.", e_hacs_in_use: "The integration is set up or loaded – please remove it in Home Assistant first.", e_hacs_busy: "This is being installed right now – please wait a moment.", e_hacs_failed: "Uninstalling did not work.",
+    tts_btn_title: "Clear TTS cache", tts_title: "🔊 Clear TTS cache", tts_intro: "Home Assistant stores spoken announcements (text-to-speech) as audio files under /config/tts so the same announcement plays faster next time. Over time quite a lot builds up there.", tts_what: "What happens?", tts_w1: "HA Percyta calls the Home Assistant action tts.clear_cache – exactly like in the developer tools.", tts_w2: "Only the cached audio files are deleted; settings, voices and automations stay.", tts_w3: "The first announcement afterwards takes a moment longer because it is generated again.", tts_size: "Currently used: {s}.", tts_go: "Clear", ct_tts: "Delete cached speech output – currently {s}.", ct_tts_na: "Delete cached speech output (text-to-speech).", a_tts_clear: "TTS cache cleared", e_tts_unavailable: "The TTS integration is not loaded – there is no TTS cache to clear.",
+    sec_buildenv: "🧰 ESPHome & build files", be_intro: "ESPHome and Tessera create build folders, toolchains and caches when compiling – they grow with every update. Resetting frees the space; the next build downloads what it needs again.", be_data: "app data", be_running: "running", be_stopped: "stopped", be_reset: "Reset build environment …", be_prune: "Remove outdated …", be_open_esphome: "Open ESPHome", be_open_tessera: "Open Tessera", be_ver: "Device Builder {s} · ESPHome {e}", be_du: "Builds {b} · toolchains {t} · cache {c}", be_jobs: "{n} job(s) running", be_p_build: "Build folders", be_p_idf: "ESP-IDF & compile cache", be_p_pio: "PlatformIO", be_p_esphome: "ESPHome packages", be_p_cache: "Cache", be_p_ext: "External components", be_p_storage: "Device info", be_p_pkg: "Packages", be_no_dash: "The ESPHome integration does not know the Device Builder (yet), so it cannot be reset from here. You can do it directly in the ESPHome dashboard.", be_tessera_note: "Tessera cleans up its build files itself: in Tessera under Settings → Build files (only the build folders or everything, optionally automatically after each build). For security, Tessera only accepts this command through its own interface – that is why the button takes you there.", be_dlg_intro: "{n} currently uses {s}.", be_w_jobs: "Running compile and install jobs in ESPHome are cancelled.", be_rs_title: "🧰 ESPHome: Reset build environment", be_rs_what: "What happens?", be_rs_w1: "Deletes the build folders of all devices, the downloaded toolchains (PlatformIO, ESP-IDF) and the caches – like “Clean All” in the ESPHome dashboard.", be_rs_w2: "Your YAML configurations, secrets and device info stay unchanged.", be_rs_w3: "The next build of each device downloads the toolchains again and compiles everything from scratch – this can take much longer, half an hour or more on a Raspberry Pi.", be_rs_warn: "Also helps when builds fail with strange errors after an ESPHome update.", be_rs_confirm: "I understand that the next build will take longer.", be_rs_go: "Reset", be_pr_title: "🧰 ESPHome: Remove outdated", be_pr_what: "What happens?", be_pr_w1: "Removes ESP-IDF, Arduino and SDK versions with their toolchains that this ESPHome version no longer uses, plus the PlatformIO download cache (“esphome prune”).", be_pr_w2: "Build folders, YAML configurations and secrets stay.", be_pr_w3: "Devices that still need an older version download it again on their next build.", be_pr_warn: "Gentler than a reset – ideal after ESPHome updates.", be_pr_confirm: "I want to remove the outdated files now.", be_pr_go: "Remove", be_starting: "Handing the job to ESPHome …", be_queued: "Waiting in ESPHome … ({t})", be_running_job: "ESPHome is cleaning up … ({t}) – you can close this window, it keeps running.", be_done: "✔ Done – sizes are being measured again.", be_failed: "ESPHome reports an error", be_cancelled: "The job was cancelled in ESPHome.", a_esphome_reset: "ESPHome: build environment reset", a_esphome_prune: "ESPHome: outdated files removed", e_esphome_no_dashboard: "The ESPHome integration does not know the Device Builder.", e_esphome_unreachable: "ESPHome Device Builder not reachable – is the app running?", e_esphome_old: "This version of ESPHome Device Builder does not support this yet – please update ESPHome.", e_esphome_no_prune: "“Remove outdated” requires ESPHome 2026.12 or newer.", e_esphome_timeout: "ESPHome did not answer in time.", e_esphome_failed: "ESPHome rejected the job.", e_confirm_required: "Please confirm first.",
     sm_findings: "{h} high · {m} medium · {l} low", sm_database: "{r} rows · {o} orphaned", sm_db_pending: "being analysed …",
     sm_errors: "latest {a}",
     fh_title: "ℹ️ What do Open, Allowed, Snoozed and Hidden mean?",
@@ -2205,12 +2228,12 @@ class HaPercytaPanel extends HTMLElement {
     ]);
   }
 
-  _statCard(icon, value, label, accent, target) {
+  _statCard(icon, value, label, accent, target, mdi) {
     const card = this._el(
       "div",
       { class: `stat ${accent || ""}${target ? " clickable" : ""}`, attrs: target ? { title: this._t("jump_title") } : {} },
       [
-        this._el("div", { class: "stat-icon", text: icon }),
+        mdi ? this._ib(mdi, icon, "stat-ib") : this._el("div", { class: "stat-icon", text: icon }),
         this._el("div", { class: "stat-body" }, [
           this._el("div", { class: "stat-value", text: String(value) }),
           this._el("div", { class: "stat-label", text: label }),
@@ -2331,7 +2354,7 @@ class HaPercytaPanel extends HTMLElement {
     const thead = this._el("thead", {}, [this._el("tr", {}, ths)]);
     updateIndicators();
     renderBody();
-    return this._el("div", { class: "table-wrap" }, [this._el("table", {}, [thead, tbody])]);
+    return this._el("div", { class: "table-wrap" + (rows.length > 25 ? " long" : "") }, [this._el("table", {}, [thead, tbody])]);
   }
 
   _build() {
@@ -2549,6 +2572,9 @@ class HaPercytaPanel extends HTMLElement {
       .sev-medium { background:rgba(255,166,0,.16); color:var(--warning-color,#ffa600); }
       .sev-low { background:rgba(63,157,255,.16); color:var(--info-color,#3f9dff); }
       .sev-info { background:rgba(127,127,127,.18); color:var(--secondary-text-color,#9aa0aa); }
+      .sev-ok { background:rgba(67,160,71,.16); color:var(--success-color,#43a047); }
+      .hacs-ok { margin-top:8px; }
+      .hacs-cell .muted { font-size:11.5px; }
       .small { font-size:12px; }
 
       .f-cats { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px; padding:4px 12px 10px; }
@@ -2959,12 +2985,21 @@ class HaPercytaPanel extends HTMLElement {
       .table-wrap + .dlg-explain, .dlg-explain + .muted { margin-top:6px; }
       details.section > div > .dlg-explain { margin:8px 12px 6px; }
       .cc-intro { padding:6px 14px 10px; font-size:13px; line-height:1.5; color:var(--secondary-text-color); }
-      .cc-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(210px, 1fr)); gap:10px; padding:0 12px 14px; }
-      .cc-tile { display:flex; flex-direction:column; gap:4px; padding:12px 14px; border-radius:12px; background:var(--secondary-background-color,#2b2b2b);
-        border:1px solid var(--divider-color); position:relative; overflow:hidden; }
-      .cc-tile::before { content:""; position:absolute; left:0; right:0; bottom:0; height:3px; background:var(--info-color,#3f9dff); opacity:.85; }
-      .cc-tile.ok::before { background:var(--success-color,#43a047); }
-      .cc-tile.warn::before { background:var(--warning-color,#ffa600); }
+      .cc-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:10px; padding:0 12px 14px; }
+      /* Kachel in der Farbe ihres Zustands einfärben (grün = alles sauber, orange = offen, blau = Hinweis/prüfen).
+         color-mix mischt die Statusfarbe in den Hintergrund des Themes – passt so zu hellem und dunklem Theme. */
+      .cc-tile { --cc-c:var(--info-color,#3f9dff); --cc-a:11%;
+        display:flex; flex-direction:column; gap:4px; padding:12px 14px; border-radius:12px; position:relative; overflow:hidden;
+        background:var(--secondary-background-color,#2b2b2b);
+        background:color-mix(in srgb, var(--cc-c) var(--cc-a), var(--secondary-background-color,#2b2b2b));
+        border:1px solid var(--divider-color);
+        border-color:color-mix(in srgb, var(--cc-c) 32%, transparent);
+        transition:background-color .2s ease, border-color .2s ease; }
+      .cc-tile.ok { --cc-c:var(--success-color,#43a047); --cc-a:13%; }
+      .cc-tile.warn { --cc-c:var(--warning-color,#ffa600); --cc-a:16%; }
+      .cc-tile:hover { --cc-a:20%; }
+      .cc-tile.ok:hover { --cc-a:20%; }
+      .cc-tile.warn:hover { --cc-a:24%; }
       .cc-top { display:flex; justify-content:space-between; align-items:center; }
       .cc-ico { font-size:20px; }
       .cc-n { font-size:20px; font-weight:700; }
@@ -3028,7 +3063,6 @@ class HaPercytaPanel extends HTMLElement {
       .cc-p-n { font-weight:700; font-size:12px; padding:1px 8px; border-radius:999px; background:rgba(63,157,255,.16); color:var(--info-color,#3f9dff); }
       .cc-p-n.warn { background:rgba(255,166,0,.18); color:var(--warning-color,#ffa600); }
       .cc-p-n.info { background:rgba(127,127,127,.18); color:var(--primary-text-color); }
-      .cc-links { display:flex; flex-wrap:wrap; gap:6px; padding-top:8px; border-top:1px dashed var(--divider-color); }
       .cc-link { cursor:pointer; border:1px solid var(--divider-color); background:var(--secondary-background-color,#2b2b2b); color:var(--primary-text-color);
         border-radius:999px; padding:4px 11px; font-size:12px; }
       .cc-link:hover { border-color:var(--primary-color,#3f9dff); }
@@ -3162,6 +3196,173 @@ class HaPercytaPanel extends HTMLElement {
         transition:opacity .18s ease, transform .18s ease; display:flex; align-items:center; justify-content:center; }
       .to-top.show { opacity:.92; transform:translateY(0); pointer-events:auto; }
       .to-top:hover { opacity:1; box-shadow:0 6px 20px rgba(0,0,0,.45); }
+
+      /* ===== Design 1.2.9: Statusfarben, Icon-Badges, Glas-Kopfzeile, Platzhalter, Tabellen ===== */
+      .ib { flex:none; width:32px; height:32px; border-radius:10px; display:inline-flex; align-items:center; justify-content:center;
+        background:rgba(127,127,127,.16); background:color-mix(in srgb, var(--ibc, var(--primary-color,#3f9dff)) 18%, transparent);
+        color:var(--ibc, var(--primary-color,#3f9dff)); --mdc-icon-size:19px; font-size:17px; line-height:1; }
+      .cc-p-row, .sec-row, .f-cat { --ibc:var(--tc); }
+      .rk-card .rk-ib { width:58px; height:58px; border-radius:50%; --mdc-icon-size:30px; font-size:28px; }
+      .ib > .ib-i { display:inline-flex; align-items:center; justify-content:center; color:inherit; }
+      .ib > .emoji { font-size:inherit; width:auto; height:auto; }
+      /* Pflege-Center-Kacheln */
+      .cc-tile .cc-ib { --ibc:var(--cc-c); width:36px; height:36px; border-radius:11px; --mdc-icon-size:20px;
+        background:color-mix(in srgb, var(--cc-c) 24%, transparent); }
+      .cc-tile .cc-top { align-items:center; margin-bottom:4px; }
+      .cc-chip { align-self:flex-start; margin-top:6px; display:inline-flex; align-items:center; gap:4px; padding:4px 11px; border-radius:999px; font-size:12px; font-weight:600;
+        color:var(--success-color,#43a047); background:rgba(67,160,71,.16); background:color-mix(in srgb, var(--success-color,#43a047) 18%, transparent); }
+      /* Kennzahlen, Werkzeuge, Überschriften */
+      .stat .stat-ib { width:38px; height:38px; border-radius:12px; --mdc-icon-size:21px; }
+      .kpi .stat .stat-ib { width:32px; height:32px; border-radius:10px; --mdc-icon-size:18px; }
+      .cc-tool .cc-tool-ib { width:38px; height:38px; border-radius:11px; --mdc-icon-size:21px; }
+      .cc-block-h { align-items:center; }
+      .cc-block-h .cc-h-ib { width:30px; height:30px; border-radius:9px; --mdc-icon-size:18px; }
+      /* Befund-Kategorien: Kachel in der Farbe des schwersten Befunds */
+      .f-cat { --tc:var(--secondary-text-color,#9aa0aa); --ta:0%; padding:10px 12px; background:var(--secondary-background-color,#2b2b2b);
+        background:color-mix(in srgb, var(--tc) var(--ta), var(--secondary-background-color,#2b2b2b)); }
+      .f-cat::before { display:none; }
+      .f-cat.fc-high { --tc:var(--error-color,#db4437); --ta:14%; border-color:color-mix(in srgb, var(--tc) 32%, transparent); }
+      .f-cat.fc-medium { --tc:var(--warning-color,#ffa600); --ta:15%; border-color:color-mix(in srgb, var(--tc) 32%, transparent); }
+      .f-cat.fc-low { --tc:var(--info-color,#3f9dff); --ta:11%; border-color:color-mix(in srgb, var(--tc) 30%, transparent); }
+      .f-cat.fc-info { --ta:9%; }
+      .f-cats .f-cat:hover, .f-cats .f-cat.active { border-color:var(--primary-color,#3f9dff); }
+      .f-cats .f-cat.active { box-shadow:inset 0 0 0 1px var(--primary-color,#3f9dff); }
+      .f-cat .f-cat-ib { width:30px; height:30px; border-radius:9px; --mdc-icon-size:18px; }
+      /* Zeilen der Übersicht in der Farbe ihres Status */
+      .sec-row { --tc:var(--secondary-text-color,#9aa0aa); --ta:0%; }
+      .sec-row.tn-ok { --tc:var(--success-color,#43a047); --ta:6%; }
+      .sec-row.tn-warn { --tc:var(--warning-color,#ffa600); --ta:8%; }
+      .sec-row.tn-bad { --tc:var(--error-color,#db4437); --ta:8%; }
+      .sec-row.tn-info { --tc:var(--info-color,#3f9dff); --ta:6%; }
+      .sections.grouped > details.sec-row > .sec-summary { background:color-mix(in srgb, var(--tc) var(--ta), transparent); }
+      .sections.grouped > details.sec-row > .sec-summary:hover { background:color-mix(in srgb, var(--tc) calc(var(--ta) + 5%), transparent); }
+      .sec-row > .sec-summary .sec-ico { width:30px; height:30px; border-radius:9px; --mdc-icon-size:18px; color:var(--tc);
+        background:color-mix(in srgb, var(--tc) 16%, transparent); }
+      /* Pflege-Center-Vorschau: Zeilen eingefärbt */
+      .cc-p-row { --tc:var(--secondary-text-color,#9aa0aa); --ta:0%; padding:4px 8px 4px 4px; background:color-mix(in srgb, var(--tc) var(--ta), transparent); }
+      .cc-p-row.tn-ok { --tc:var(--success-color,#43a047); --ta:7%; }
+      .cc-p-row.tn-warn { --tc:var(--warning-color,#ffa600); --ta:11%; }
+      .cc-p-row.tn-info { --tc:var(--info-color,#3f9dff); --ta:7%; }
+      .cc-p-row.tn-bad { --tc:var(--error-color,#db4437); --ta:10%; }
+      .toolbar .meta.refreshing { color:inherit; }
+      .cc-p-row:hover { background:color-mix(in srgb, var(--tc) calc(var(--ta) + 8%), rgba(127,127,127,.08)); }
+      .cc-p-row .cc-p-ib { width:24px; height:24px; border-radius:7px; --mdc-icon-size:15px; font-size:13px; }
+      /* Fortschritt je Bereich */
+      .cc-prog { display:flex; align-items:center; gap:8px; font-size:12px; font-weight:500; color:var(--secondary-text-color); }
+      .cc-block-h .cc-prog { margin-left:auto; }
+      .cc-prog-bar { width:140px; height:6px; border-radius:999px; overflow:hidden; background:rgba(127,127,127,.22); flex:none; }
+      .cc-prog-bar > span { display:block; height:100%; border-radius:inherit; background:linear-gradient(90deg, var(--success-color,#43a047), #7bd88f); transition:width .6s ease; }
+      .cc-prog.compact { margin-top:6px; }
+      .cc-prog.compact .cc-prog-bar { width:110px; height:5px; }
+      @media (max-width:620px) { .cc-block-h { flex-wrap:wrap; } .cc-block-h .cc-prog { margin-left:0; width:100%; } }
+      /* Pflegebedarf-Ring: Farbverlauf entlang des Rings, leichtes Leuchten */
+      .cc-ring.lvl-ok { --c0:#7bd88f; }
+      .cc-ring.lvl-low { --c0:var(--success-color,#43a047); }
+      .cc-ring.lvl-mid { --c0:#e6b800; }
+      .cc-ring.lvl-high { --c0:#ff8c1a; }
+      .cc-ring[class*="lvl-"] { background:conic-gradient(var(--c0) 0, var(--c) calc(var(--p) * 1%), var(--tr) 0);
+        box-shadow:0 0 18px color-mix(in srgb, var(--c) 24%, transparent); }
+      /* Verlauf des Pflegebedarfs */
+      .cc-hist { --c:var(--success-color,#43a047); display:flex; align-items:center; gap:10px; margin-top:10px; flex-wrap:wrap; font-size:12.5px; }
+      .cc-hist.lvl-low { --c:#e6b800; }
+      .cc-hist.lvl-mid { --c:#ff8c1a; }
+      .cc-hist.lvl-high { --c:var(--error-color,#db4437); }
+      .cc-hist-lbl { font-weight:600; color:var(--secondary-text-color); }
+      .cc-spark { width:160px; height:34px; overflow:visible; flex:none; }
+      .cc-spark-line { fill:none; stroke:var(--c); stroke-width:2; stroke-linejoin:round; stroke-linecap:round; }
+      .cc-spark-area { fill:var(--c); fill-opacity:.15; stroke:none; }
+      .cc-spark-dot { fill:var(--c); }
+      .cc-hist-cmp { color:var(--secondary-text-color); }
+      /* Kopfzeile mit Glas-Effekt */
+      @supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))) {
+        .toolbar { background:color-mix(in srgb, var(--app-header-background-color, var(--primary-color,#03a9f4)) 80%, transparent);
+          -webkit-backdrop-filter:saturate(1.6) blur(16px); backdrop-filter:saturate(1.6) blur(16px);
+          box-shadow:0 1px 0 rgba(255,255,255,.06); transition:box-shadow .2s ease; }
+        .toolbar.scrolled { box-shadow:0 1px 0 rgba(255,255,255,.06), 0 8px 26px rgba(0,0,0,.24); }
+      }
+      /* Platzhalter beim Laden */
+      .sk { border-radius:12px; background:rgba(127,127,127,.12);
+        background:linear-gradient(100deg, rgba(127,127,127,.10) 30%, rgba(127,127,127,.22) 50%, rgba(127,127,127,.10) 70%);
+        background-size:300% 100%; animation:skShine 1.5s ease-in-out infinite; }
+      @keyframes skShine { 0% { background-position:100% 0; } 100% { background-position:0 0; } }
+      @media (prefers-reduced-motion: reduce) { .sk { animation:none; } }
+      .sk-wrap { display:flex; flex-direction:column; gap:14px; }
+      .sk-lbl { margin:0 0 -4px 2px; }
+      .sk-kpi { display:grid; grid-template-columns:repeat(8, minmax(0, 1fr)); gap:10px; }
+      @container percyta (max-width: 1200px) { .sk-kpi { grid-template-columns:repeat(4, minmax(0, 1fr)); } }
+      @container percyta (max-width: 540px) { .sk-kpi { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
+      .sk-kpi-i { height:54px; }
+      .sk-hero { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1.25fr); gap:14px; }
+      @media (max-width:1000px) { .sk-hero { grid-template-columns:1fr; } }
+      .sk-card { height:190px; border-radius:14px; }
+      .sk-rows { display:flex; flex-direction:column; gap:6px; }
+      .sk-row { height:44px; border-radius:10px; }
+      .sk-line { height:14px; border-radius:6px; margin:8px 0; }
+      .sk-line:nth-child(2) { width:85%; }
+      .sk-line:nth-child(3) { width:65%; }
+      .empty.compact { padding:18px 18px 14px; }
+      /* Tabellen: etwas mehr Luft, dezente Streifen, Zeile beim Darüberfahren, feste Kopfzeile */
+      th { position:sticky; top:0; z-index:1; background:var(--card-background-color,#1c1c1c); }
+      .dlg-preview th { background:transparent; }
+      td { padding:10px 12px; }
+      tbody tr { transition:background-color .12s ease; }
+      tbody tr:nth-child(even) { background:rgba(127,127,127,.035); }
+      tbody tr:hover { background:rgba(127,127,127,.10); background:color-mix(in srgb, var(--primary-color,#3f9dff) 9%, transparent); }
+      tbody tr:last-child > td { border-bottom:none; }
+      .table-wrap.long { max-height:min(70vh, 720px); overflow:auto; }
+      /* Detailseiten: kein farbiger Rand links – das Icon zeigt die Statusfarbe */
+      .fd-hero::before { display:none; }
+      .fd-hero { padding-left:22px; }
+      /* System & Wartung: reine Information grau */
+      .cc-tile.info { --cc-c:var(--secondary-text-color,#9aa0aa); --cc-a:8%; }
+      .cc-tile.info:hover { --cc-a:13%; }
+      /* Breite: Pflege-Center folgt „Breite/Schmale Ansicht“ der Übersicht */
+      .content:not(.narrow) .fd.care-page { max-width:none; }
+      /* Offene Aufgaben hervorheben */
+      .cc-tile.todo { --cc-a:19%; border-color:color-mix(in srgb, var(--cc-c) 75%, transparent);
+        box-shadow:0 0 0 1px color-mix(in srgb, var(--cc-c) 55%, transparent), 0 6px 20px color-mix(in srgb, var(--cc-c) 20%, transparent); }
+      .cc-tile.todo.warn { --cc-a:24%; }
+      .cc-tile.todo:hover { --cc-a:26%; }
+      .cc-tile.todo.warn:hover { --cc-a:30%; }
+      .cc-tile.todo .cc-title { font-weight:700; }
+      /* Zählt nicht zur Bewertung: gestrichelter Rahmen */
+      .cc-tile.noscore { border-style:dashed; border-color:color-mix(in srgb, var(--cc-c) 50%, transparent); --cc-a:7%; }
+      .cc-tile.noscore:hover { --cc-a:11%; }
+      .cc-p-row.todo { box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--tc) 55%, transparent); }
+      .cc-p-row.noscore { box-shadow:inset 0 0 0 1px transparent; outline:1px dashed color-mix(in srgb, var(--tc) 45%, transparent); outline-offset:-1px; }
+      .clr-sw.clr-todo { box-shadow:0 0 0 1px var(--c), 0 0 6px color-mix(in srgb, var(--c) 60%, transparent); }
+      .clr-sw.clr-dash { border-style:dashed; background:transparent; }
+      /* TTS-Cache: Löschen-Icon in der Zeile */
+      .tts-cell { display:inline-flex; align-items:center; gap:8px; }
+      .icon-del { display:inline-flex; align-items:center; justify-content:center; width:26px; height:26px; padding:0; border-radius:7px; cursor:pointer;
+        border:1px solid var(--divider-color); background:transparent; color:var(--secondary-text-color); --mdc-icon-size:16px; font-size:13px; }
+      .icon-del:hover { color:var(--error-color,#db4437); border-color:color-mix(in srgb, var(--error-color,#db4437) 55%, transparent);
+        background:color-mix(in srgb, var(--error-color,#db4437) 12%, transparent); }
+      .icon-del .sec-ico { width:auto; height:auto; color:inherit; --mdc-icon-size:16px; }
+      /* ESPHome & Build-Dateien */
+      .be-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(340px, 1fr)); gap:12px; margin-top:10px; }
+      .be-card { display:flex; flex-direction:column; gap:10px; padding:14px; border-radius:12px; border:1px solid var(--divider-color);
+        background:var(--secondary-background-color,#2b2b2b); }
+      .be-head { display:flex; align-items:center; gap:12px; }
+      .be-ib { width:40px; height:40px; border-radius:12px; --mdc-icon-size:22px; }
+      .be-title { flex:1; min-width:0; }
+      .be-name { font-weight:600; }
+      .be-size { display:flex; flex-direction:column; align-items:flex-end; }
+      .be-size b { font-size:20px; }
+      .be-parts { display:flex; flex-wrap:wrap; gap:6px; }
+      .be-part { display:inline-flex; gap:6px; align-items:baseline; padding:3px 9px; border-radius:999px; font-size:12px;
+        background:rgba(127,127,127,.12); }
+      .be-part-n { color:var(--secondary-text-color); }
+      .be-note { font-size:12.5px; line-height:1.5; padding:8px 10px; border-radius:8px; background:rgba(127,127,127,.08); }
+      .be-info.be-warn { color:var(--warning-color,#ffa600); }
+      .be-acts { display:flex; flex-wrap:wrap; gap:8px; margin-top:auto; }
+      /* Legende der Statusfarben */
+      .clr-legend { margin:12px 0 4px; padding:10px 12px; border-radius:10px; background:rgba(127,127,127,.06); border:1px solid var(--divider-color); }
+      .clr-legend-t { font-weight:600; font-size:12.5px; margin-bottom:6px; }
+      .clr-row { display:flex; gap:9px; align-items:baseline; font-size:12.5px; line-height:1.55; }
+      .clr-sw { flex:none; width:12px; height:12px; border-radius:4px; transform:translateY(1px);
+        background:color-mix(in srgb, var(--c) 35%, transparent); border:1px solid var(--c); }
+      .clr-legend .note { margin-top:6px; }
     `;
 
     const bar = this._el("div", { class: "toolbar" }, [
@@ -3187,7 +3388,7 @@ class HaPercytaPanel extends HTMLElement {
       this._el("button", { class: "menu-btn", text: "☰", attrs: { id: "toggle-menu", title: this._t("sidebar_toggle"), "aria-label": this._t("sidebar_toggle") } }),
     ]);
     const content = this._el("div", { class: "content", attrs: { id: "content" } }, [
-      this._el("div", { class: "status", text: this._t("loading") }),
+      this._skeleton(this._t("loading")),
     ]);
     const toTop = this._el("button", { class: "to-top", text: "↑", attrs: { id: "to-top", title: this._t("to_top"), "aria-label": this._t("to_top") } });
 
@@ -3251,6 +3452,8 @@ class HaPercytaPanel extends HTMLElement {
       if (anchor) show = anchor.getBoundingClientRect().top < -300;
     }
     btn.classList.toggle("show", show);
+    const tb = this.shadowRoot.querySelector(".toolbar");
+    if (tb) tb.classList.toggle("scrolled", this._scrollOffset(e) > 4);
   }
 
   _scrollToTop() {
@@ -3581,6 +3784,7 @@ class HaPercytaPanel extends HTMLElement {
       this._data = res;
       this._error = null;
       this._loadCopies();
+      this._syncCareHist();
       if (!this._jobChecked) {
         this._jobChecked = true;
         this._ws({ type: "ha_percyta/job_status" }).then((r) => {
@@ -4098,7 +4302,7 @@ class HaPercytaPanel extends HTMLElement {
       fade(".hero-grid > *, .fd-hero, .fd-card, .sections > details.section", 35, 210, 0);
       fade(".stat-grid .stat, .f-cat, .cc-tile", 25, 250, 0);
       let j = 0;
-      root.querySelectorAll(".meter > span, .fd-conf-bar > span, .riskbar").forEach((el) => {
+      root.querySelectorAll(".meter > span, .fd-conf-bar > span, .riskbar, .cc-prog-bar > span").forEach((el) => {
         el.classList.add("anim-grow");
         el.style.setProperty("--d", Math.min(150 + j++ * 40, 900) - elapsed + "ms");
         el.addEventListener("animationend", () => el.classList.remove("anim-grow"), { once: true });
@@ -4182,14 +4386,15 @@ class HaPercytaPanel extends HTMLElement {
       this._detailId = null;
       this._resolvedKey = null;
       this._page = null;
+      const firstRun = !!(this._scanSt && this._scanSt.running);
       content.appendChild(
-        this._el("div", { class: "empty" }, [
+        this._el("div", { class: "empty" + (firstRun ? " compact" : "") }, [
           this._el("div", { style: "font-size:40px;margin-bottom:10px", text: "🛡️" }),
           this._el("div", { text: this._t("no_result") }),
-          this._el("div", { class: "muted", style: "margin-top:6px",
-            text: this._t(this._scanSt && this._scanSt.running ? "first_scan_run" : "press_rescan") }),
+          this._el("div", { class: "muted", style: "margin-top:6px", text: this._t(firstRun ? "first_scan_run" : "press_rescan") }),
         ])
       );
+      if (firstRun) content.appendChild(this._skeleton());
       return;
     }
 
@@ -4198,6 +4403,7 @@ class HaPercytaPanel extends HTMLElement {
     if (dlHtml) dlHtml.hidden = !!(this._detailId || this._resolvedKey || this._page);
     if (this._page === "care") {
       content.appendChild(this._carePage(d));
+      this._applyWidth(); // „Breite/Schmale Ansicht“ der Übersicht gilt auch hier
       return;
     }
     if (this._resolvedKey) {
@@ -4250,14 +4456,14 @@ class HaPercytaPanel extends HTMLElement {
 
     const grid = this._el("div", { class: "stat-grid kpi" });
     grid.append(
-      this._statCard("🖥️", c.total_devices || 0, this._t("k_devices")),
-      this._statCard("🔢", c.total_entities || 0, this._t("k_entities")),
-      this._statCard("📦", c.integrations || 0, this._t("k_integrations"), "", "integrations"),
-      this._statCard("🧩", c.addons || 0, this._t("k_apps"), "", "addons"),
-      this._statCard("🃏", c.custom_cards || 0, this._t("k_cards"), "", "cards"),
-      this._statCard("📐", c.blueprints || 0, this._t("k_blueprints"), "", "blueprints"),
-      this._statCard("👤", c.users || 0, this._t("k_users"), "", "users"),
-      this._statCard("🔑", c.tokens || 0, this._t("k_tokens"), "", "tokens")
+      this._statCard("🖥️", c.total_devices || 0, this._t("k_devices"), "", null, "mdi:devices"),
+      this._statCard("🔢", c.total_entities || 0, this._t("k_entities"), "", null, "mdi:shape-outline"),
+      this._statCard("📦", c.integrations || 0, this._t("k_integrations"), "", "integrations", "mdi:puzzle-outline"),
+      this._statCard("🧩", c.addons || 0, this._t("k_apps"), "", "addons", "mdi:apps"),
+      this._statCard("🃏", c.custom_cards || 0, this._t("k_cards"), "", "cards", "mdi:cards-outline"),
+      this._statCard("📐", c.blueprints || 0, this._t("k_blueprints"), "", "blueprints", "mdi:floor-plan"),
+      this._statCard("👤", c.users || 0, this._t("k_users"), "", "users", "mdi:account-multiple-outline"),
+      this._statCard("🔑", c.tokens || 0, this._t("k_tokens"), "", "tokens", "mdi:key-outline")
     );
     content.appendChild(grid);
 
@@ -4271,6 +4477,8 @@ class HaPercytaPanel extends HTMLElement {
       ["inventory", this._sectionInventory(d)],
       ["findings", this._sectionFindings(d)],
       ["database", this._sectionDatabase(d)],
+      ["buildenv", this._sectionBuildEnv(d)],
+      ["hacs", this._sectionHacs(d)],
       ["integrations", this._sectionIntegrations(d)],
       ["addons", this._sectionAddons(d)],
       ["sysaccess", this._sectionSystemAccess(d)],
@@ -4316,6 +4524,14 @@ class HaPercytaPanel extends HTMLElement {
     if (view) view.scroll.forEach(([el, top]) => { el.scrollTop = top; });
   }
 
+  // Icon im farbigen Badge (HA-Icon; ohne HA bzw. im HTML-Export das Emoji).
+  _ib(mdi, emoji, cls) {
+    const ic = this._icon(mdi, emoji);
+    ic.classList.remove("sec-ico");
+    ic.classList.add("ib-i");
+    return this._el("span", { class: "ib" + (cls ? " " + cls : "") }, [ic]);
+  }
+
   _icon(mdi, emoji) {
     if (mdi && window.customElements && customElements.get("ha-icon")) {
       const i = document.createElement("ha-icon");
@@ -4348,7 +4564,7 @@ class HaPercytaPanel extends HTMLElement {
     ];
     if (badgeText != null && badgeText !== "") parts.push(this._el("span", { class: "sec-count lvl-" + (meta.lvl || "none"), text: badgeText }));
     sum.replaceChildren(...parts);
-    det.classList.add("sec-row");
+    det.classList.add("sec-row", "tn-" + (meta.lvl || "none"));
   }
 
   // Kernaussage und Status je Box (aus den Scan-Daten).
@@ -4421,6 +4637,18 @@ class HaPercytaPanel extends HTMLElement {
         return { sub: this._ti("sm_database", { r: this._fmtCompact(rows), o: n(db.orphans_total) }),
           badge: file ? this._fmtBytes(file.bytes) : null, lvl: db.orphans_total ? "warn" : "none" };
       }
+      case "hacs": {
+        const h = d.hacs || {};
+        const items = h.items || [];
+        const un = items.filter((i) => i.used === false).length;
+        return { sub: this._ti("sm_hacs", { u: un, n: items.length }), badge: n(un), lvl: un ? "info" : "ok" };
+      }
+      case "buildenv": {
+        const list = d.build_envs || [];
+        const total = list.reduce((a, i) => a + (i.data_bytes || 0), 0);
+        return { sub: list.map((i) => i.name + (i.data_bytes ? " " + this._fmtBytes(i.data_bytes) : "")).join(" · "),
+          badge: total ? this._fmtBytes(total) : n(list.length), lvl: total >= 5 * 1024 ** 3 ? "info" : "none" };
+      }
       case "errors": {
         const list = (d.errors || []).filter((e) => !e.acked);
         const last = list.map((e) => e.timestamp).filter(Boolean).sort().pop();
@@ -4471,16 +4699,16 @@ class HaPercytaPanel extends HTMLElement {
     const open = secOpen.length;
     const fcls = open === 0 ? "ok" : secOpen.some((f) => f.severity === "high") ? "bad" : "warn";
     const mini = [
-      ["🔴", this._t("k_high"), c.high_risk || 0, c.high_risk ? "bad" : "ok", "integrations+addons"],
-      ["🟡", this._t("k_medium"), c.medium_risk || 0, c.medium_risk ? "warn" : "ok", "integrations+addons"],
-      ["🧭", this._t("k_secfind"), open, fcls, "findings"],
-      ["🔐", this._t("k_secrets"), c.secrets_found || 0, c.secrets_found ? "warn" : "ok", "secrets"],
-      ["☁️", this._t("k_cloud"), c.cloud || 0, c.cloud ? "info" : "ok", "cloud"],
-      ["🗝️", this._t("k_stale"), c.stale_tokens || 0, c.stale_tokens ? "bad" : "ok", "tokens"],
+      ["🔴", this._t("k_high"), c.high_risk || 0, c.high_risk ? "bad" : "ok", "integrations+addons", "mdi:alert-octagon-outline"],
+      ["🟡", this._t("k_medium"), c.medium_risk || 0, c.medium_risk ? "warn" : "ok", "integrations+addons", "mdi:alert-outline"],
+      ["🧭", this._t("k_secfind"), open, fcls, "findings", "mdi:compass-outline"],
+      ["🔐", this._t("k_secrets"), c.secrets_found || 0, c.secrets_found ? "warn" : "ok", "secrets", "mdi:lock-outline"],
+      ["☁️", this._t("k_cloud"), c.cloud || 0, c.cloud ? "info" : "ok", "cloud", "mdi:cloud-outline"],
+      ["🗝️", this._t("k_stale"), c.stale_tokens || 0, c.stale_tokens ? "bad" : "ok", "tokens", "mdi:key-alert-outline"],
     ];
-    const list = this._el("div", { class: "cc-p-list rk-list" }, mini.map(([icon, label, n, cls, target]) => {
-      const row = this._el("button", { class: "cc-p-row" + (cls === "ok" ? " ok" : ""), attrs: { type: "button", title: this._t("jump_title") } }, [
-        this._el("span", { class: "cc-p-ico", text: icon }),
+    const list = this._el("div", { class: "cc-p-list rk-list" }, mini.map(([icon, label, n, cls, target, mdi]) => {
+      const row = this._el("button", { class: "cc-p-row tn-" + cls + (cls === "ok" ? " ok" : ""), attrs: { type: "button", title: this._t("jump_title") } }, [
+        this._ib(mdi, icon, "cc-p-ib"),
         this._el("span", { class: "cc-p-lbl", text: label }),
         cls === "ok" && !n ? this._el("span", { class: "cc-p-ok", text: "✓" }) : this._el("span", { class: "cc-p-n " + cls, text: String(n) }),
       ]);
@@ -4490,7 +4718,7 @@ class HaPercytaPanel extends HTMLElement {
 
     return this._el("div", { class: "riskbar-card rk-card" }, [
       this._el("div", { class: "cc-p-head" }, [
-        this._el("div", { class: "rk-shield", text: "🛡️" }),
+        this._ib("mdi:shield-half-full", "🛡️", "rk-ib"),
         this._el("div", { class: "cc-p-title" }, [
           this._el("div", { class: "cc-p-name", text: this._t("rk_title") }),
           this._el("div", { class: "muted small", text: `${this._t("riskdist")} · ${items.length} ${this._t("total")}` }),
@@ -4501,6 +4729,24 @@ class HaPercytaPanel extends HTMLElement {
       legend,
       list,
       explain,
+    ]);
+  }
+
+  // Erklärung der Statusfarben (in den „Warum?“-Erklärungen).
+  _colorLegend(ring) {
+    const row = (c, key) => this._el("div", { class: "clr-row" }, [
+      this._el("span", { class: "clr-sw", style: `--c:${c}` }), this._el("span", { text: this._t(key) }),
+    ]);
+    return this._el("div", { class: "clr-legend" }, [
+      this._el("div", { class: "clr-legend-t", text: this._t("clr_t") }),
+      row("var(--success-color,#43a047)", "clr_ok"),
+      row("var(--warning-color,#ffa600)", "clr_warn"),
+      row("var(--error-color,#db4437)", "clr_bad"),
+      row("var(--info-color,#3f9dff)", "clr_info"),
+      row("var(--secondary-text-color,#9aa0aa)", "clr_none"),
+      ring ? this._el("div", { class: "clr-row" }, [this._el("span", { class: "clr-sw clr-todo", style: "--c:var(--warning-color,#ffa600)" }), this._el("span", { text: this._t("clr_todo") })]) : null,
+      ring ? this._el("div", { class: "clr-row" }, [this._el("span", { class: "clr-sw clr-dash", style: "--c:var(--info-color,#3f9dff)" }), this._el("span", { text: this._t("clr_dash") })]) : null,
+      this._el("div", { class: "note", text: this._t("clr_note") + (ring ? " " + this._t("clr_ring") : "") }),
     ]);
   }
 
@@ -4559,6 +4805,7 @@ class HaPercytaPanel extends HTMLElement {
       );
     }
     parts.push(this._el("div", { class: "note", text: this._t("why_note") }));
+    parts.push(this._colorLegend());
     return this._el("div", { class: "risk-why" }, parts);
   }
 
@@ -4621,7 +4868,8 @@ class HaPercytaPanel extends HTMLElement {
     if (breakdown.length) {
       const maxRef = breakdown.reduce((m, i) => Math.max(m, i.bytes || 0), 0) || 1;
       const rows = breakdown.map((it) => [
-        it.name || "?",
+        this._isTtsPath(it.path) ? { node: this._el("span", { class: "tts-cell" }, [
+          this._el("span", { text: it.name || "?" }), this._ttsClearBtn(it.bytes)]), sort: it.name || "" } : it.name || "?",
         { text: this._fmtBytes(it.bytes), sort: it.bytes || 0 },
         { node: this._el("div", { class: "bar-cell" }, [this._meter(this._sharePct(it.bytes, maxRef), "ok")]), sort: it.bytes || 0 },
       ]);
@@ -4745,6 +4993,266 @@ class HaPercytaPanel extends HTMLElement {
     }
 
     return this._section(this._t("sec_inventory"), null, this._el("div", {}, parts));
+  }
+
+  // ---------- Aus dem Marketplace (HA ≥ 2026.11) bzw. HACS: ungenutzte Integrationen & Cards ----------
+  _hacsSrc(d) {
+    return ((d || {}).hacs || {}).source === "hacs" ? "HACS" : "Marketplace";
+  }
+
+  _sectionHacs(d) {
+    const h = d.hacs;
+    if (!h || !h.available) return null;
+    const items = h.items || [];
+    const src = this._hacsSrc(d);
+    const T = (k, o) => this._ti(k, Object.assign({ src }, o || {}));
+    const sizes = {};
+    (((d.system || {}).storage || {}).custom_integrations || []).forEach((x) => { sizes[x.domain] = x.bytes; });
+    const state = (i) => (i.used === false ? ["medium", "hacs_unused"] : i.used === true ? ["ok", "hacs_used"] : ["info", "hacs_unclear"]);
+    const rows = items.map((i) => {
+      const [cls, key] = state(i);
+      const bytes = i.category === "integration" ? sizes[i.domain] : i.bytes;
+      const name = this._el("div", { class: "hacs-cell" }, [
+        this._el("div", { text: i.name }),
+        this._el("div", { class: "muted small", text: i.full_name }),
+      ]);
+      let act = "";
+      if (i.used !== true) {
+        const b = this._el("button", { class: "vb-btn small", text: T("hacs_remove") });
+        b.addEventListener("click", () => this._hacsRemoveDialog(i, bytes, src));
+        act = { node: b, sort: 0 };
+      }
+      return [
+        { node: name, sort: i.name.toLowerCase() },
+        T(i.category === "integration" ? "hacs_cat_int" : "hacs_cat_card"),
+        i.version || "—",
+        { text: bytes != null ? this._fmtBytes(bytes) : "—", sort: bytes || 0 },
+        { node: this._el("span", { class: "sev sev-" + cls, attrs: { title: T("hacs_r_" + (i.reason || "x")) } }, [this._el("span", { class: "sev-dot" }), this._el("span", { text: T(key) })]), sort: i.used === false ? 0 : i.used == null ? 1 : 2 },
+        act,
+      ];
+    });
+    const un = items.filter((i) => i.used === false).length;
+    const body = this._el("div", {}, [
+      this._el("div", { class: "hint-line", text: T("hacs_intro") }),
+      items.length ? this._table([T("th_name"), T("hacs_th_kind"), T("th_version"), T("th_size"), T("hacs_th_state"), ""], rows, { sortIdx: 4, sortDir: "asc" })
+        : this._el("div", { class: "muted", text: T("hacs_none") }),
+      un ? null : this._el("div", { class: "muted small hacs-ok", text: T("hacs_all_used") }),
+    ]);
+    return this._section(T("sec_hacs"), un, body);
+  }
+
+  _hacsRemoveDialog(it, bytes, src) {
+    const T = (k, o) => this._ti(k, Object.assign({ src }, o || {}));
+    const card = it.category !== "integration";
+    const body = this._el("div", { class: "dlg" }, [
+      this._el("p", { class: "dlg-intro" }, [
+        this._el("b", { text: it.name }), this._el("span", { class: "muted", text: " (" + it.full_name + (it.version ? ", " + it.version : "") + (bytes != null ? ", " + this._fmtBytes(bytes) : "") + ")" }),
+      ]),
+      this._explain(T("hacs_what"), [
+        T(card ? "hacs_w_card" : "hacs_w_int"),
+        T("hacs_w_why_" + (it.reason || "x")),
+        T(card ? "hacs_w_card_after" : "hacs_w_int_after"),
+        T("hacs_w_back"),
+      ]),
+      it.used == null ? this._el("div", { class: "dlg-warn", text: T("hacs_unclear_warn") }) : null,
+    ]);
+    const confirm = this._confirmCheck(T("hacs_confirm"));
+    const status = this._el("div", { class: "dlg-status" });
+    body.append(confirm.node, status);
+    const cancel = this._el("button", { class: "vb-btn", text: T("dlg_cancel") });
+    const run = this._el("button", { class: "fd-open danger", text: T("hacs_go") });
+    run.disabled = true;
+    cancel.addEventListener("click", () => this._closeModal());
+    confirm.cb.addEventListener("change", () => { run.disabled = !confirm.cb.checked || this._modalBusy; });
+    this._openModal(T("hacs_title"), body, [cancel, run]);
+    run.addEventListener("click", () => {
+      this._runModalAction({ type: "ha_percyta/hacs_remove", repository: String(it.id), confirm: true }, { run, cancel, status }, async (res) => {
+        run.disabled = true;
+        confirm.cb.disabled = true;
+        status.className = "dlg-status ok";
+        status.textContent = T(res && res.restart ? "hacs_done_int" : "hacs_done_card");
+        this._refreshSoon(false);
+      });
+    });
+  }
+
+  // ---------- TTS-Cache leeren ----------
+  _isTtsPath(path) {
+    return typeof path === "string" && /[\\/]tts$/.test(path);
+  }
+
+  _ttsBytes(d) {
+    const it = ((((d || {}).system || {}).storage || {}).breakdown || []).find((x) => this._isTtsPath(x.path));
+    return it ? it.bytes || 0 : null;
+  }
+
+  _ttsClearBtn(bytes) {
+    const b = this._el("button", { class: "icon-del", attrs: { type: "button", title: this._t("tts_btn_title"), "aria-label": this._t("tts_btn_title") } }, [
+      this._icon("mdi:delete-outline", "🗑️"),
+    ]);
+    b.addEventListener("click", (e) => { e.stopPropagation(); this._ttsClearDialog(bytes); });
+    return b;
+  }
+
+  _ttsClearDialog(bytes) {
+    const body = this._el("div", { class: "dlg" }, [
+      this._el("p", { class: "dlg-intro", text: this._t("tts_intro") }),
+      this._explain(this._t("tts_what"), [this._t("tts_w1"), this._t("tts_w2"), this._t("tts_w3")]),
+      bytes != null ? this._el("p", { class: "dlg-intro", text: this._ti("tts_size", { s: this._fmtBytes(bytes) }) }) : null,
+    ]);
+    const status = this._el("div", { class: "dlg-status" });
+    body.append(status);
+    const cancel = this._el("button", { class: "vb-btn", text: this._t("dlg_cancel") });
+    const run = this._el("button", { class: "fd-open danger", text: this._t("tts_go") });
+    cancel.addEventListener("click", () => this._closeModal());
+    this._openModal(this._t("tts_title"), body, [cancel, run]);
+    run.addEventListener("click", () => {
+      this._runModalAction({ type: "ha_percyta/tts_clear" }, { run, cancel, status }, async () => {
+        run.disabled = true;
+        this._refreshSoon(true); // Größe neu messen
+      });
+    });
+  }
+
+  // ---------- ESPHome & Build-Dateien ----------
+  // ESPHome Device Builder: zurücksetzen bzw. Veraltetes entfernen (über die Schnittstelle, die auch die
+  // ESPHome-Integration nutzt). Tessera: nur Größe + Link, weil Tessera das nur über die eigene Oberfläche annimmt.
+  _sectionBuildEnv(d) {
+    const items = d.build_envs || [];
+    if (!items.length) return null;
+    const PART = { build: "be_p_build", idf: "be_p_idf", platformio: "be_p_pio", esphome: "be_p_esphome", cache: "be_p_cache",
+      platformio_cache: "be_p_cache", external_components: "be_p_ext", storage: "be_p_storage", packages: "be_p_pkg" };
+    const cards = items.map((it) => {
+      const esp = it.kind === "esphome";
+      const parts = (it.parts || []).filter((p) => (p.bytes || 0) > 0).slice(0, 6).map((p) =>
+        this._el("span", { class: "be-part", attrs: { title: p.name } }, [
+          this._el("span", { class: "be-part-n", text: PART[p.name] ? this._t(PART[p.name]) : p.name }),
+          this._el("b", { text: this._fmtBytes(p.bytes) }),
+        ]));
+      const acts = this._el("div", { class: "be-acts" });
+      const info = this._el("div", { class: "be-info muted small" });
+      if (esp && it.dashboard) {
+        const reset = this._el("button", { class: "vb-btn small", text: this._t("be_reset") });
+        reset.addEventListener("click", () => this._buildEnvDialog(it, "reset"));
+        const prune = this._el("button", { class: "vb-btn small be-prune", text: this._t("be_prune") });
+        prune.hidden = true;
+        prune.addEventListener("click", () => this._buildEnvDialog(it, "prune"));
+        acts.append(reset, prune);
+        info.classList.add("be-esp-info");
+        info.textContent = "…";
+      }
+      acts.append(this._linkBtn(this._t(esp ? "be_open_esphome" : "be_open_tessera") + " ↗", it.panel, "vb-btn small"));
+      const note = esp ? (it.dashboard ? null : this._t("be_no_dash")) : this._t("be_tessera_note");
+      return this._el("div", { class: "be-card", attrs: { "data-slug": it.slug } }, [
+        this._el("div", { class: "be-head" }, [
+          this._ib(esp ? "mdi:chip" : "mdi:view-grid-outline", esp ? "🔧" : "🖼️", "be-ib"),
+          this._el("div", { class: "be-title" }, [
+            this._el("div", { class: "be-name", text: it.name }),
+            this._el("div", { class: "muted small", text: [it.version ? "v" + it.version : null, it.state === "started" ? this._t("be_running") : it.state ? this._t("be_stopped") : null].filter(Boolean).join(" · ") }),
+          ]),
+          this._el("div", { class: "be-size" }, [
+            this._el("b", { text: it.data_bytes != null ? this._fmtBytes(it.data_bytes) : "—" }),
+            this._el("span", { class: "muted small", text: this._t("be_data") }),
+          ]),
+        ]),
+        parts.length ? this._el("div", { class: "be-parts" }, parts) : null,
+        esp && it.dashboard ? info : null,
+        note ? this._el("div", { class: "be-note", text: note }) : null,
+        acts,
+      ]);
+    });
+    if (items.some((i) => i.kind === "esphome" && i.dashboard)) this._loadBuildEnvInfo();
+    const body = this._el("div", {}, [
+      this._el("div", { class: "hint-line", text: this._t("be_intro") }),
+      this._el("div", { class: "be-grid" }, cards),
+    ]);
+    return this._section(this._t("sec_buildenv"), null, body);
+  }
+
+  // Version des Device Builders, ob „Veraltetes entfernen“ geht, und seine Speicherbelegung (je Scan einmal).
+  async _loadBuildEnvInfo() {
+    const key = (this._data && this._data.generated_at) || "";
+    if (this._beInfoKey === key && this._beInfo !== undefined) { this._applyBuildEnvInfo(); return; }
+    if (this._beInfoBusy) return;
+    this._beInfoBusy = true;
+    const res = await this._ws({ type: "ha_percyta/build_env", action: "info" });
+    this._beInfoBusy = false;
+    this._beInfoKey = key;
+    this._beInfo = res || { error: "action_failed" };
+    this._applyBuildEnvInfo();
+  }
+
+  _applyBuildEnvInfo() {
+    const r = this._beInfo;
+    if (!r || !this.shadowRoot) return;
+    this.shadowRoot.querySelectorAll(".be-esp-info").forEach((el) => {
+      if (r.error) { el.textContent = this._errText(r); el.classList.add("be-warn"); return; }
+      const du = r.disk_usage;
+      el.textContent = [
+        this._ti("be_ver", { s: r.server_version || "?", e: r.esphome_version || "?" }),
+        du ? this._ti("be_du", { b: this._fmtBytes(du.builds_bytes || 0), t: this._fmtBytes(du.toolchains_bytes || 0), c: this._fmtBytes(du.cache_bytes || 0) }) : null,
+        r.jobs_active ? this._ti("be_jobs", { n: r.jobs_active }) : null,
+      ].filter(Boolean).join(" · ");
+    });
+    this.shadowRoot.querySelectorAll(".be-prune").forEach((b) => { b.hidden = !(r && r.prune); });
+  }
+
+  _buildEnvDialog(it, action) {
+    const k = action === "prune" ? "be_pr" : "be_rs";
+    const body = this._el("div", { class: "dlg" }, [
+      this._explain(this._t(k + "_what"), [this._t(k + "_w1"), this._t(k + "_w2"), this._t(k + "_w3"), this._t("be_w_jobs")]),
+      this._el("p", { class: "dlg-intro", text: this._ti("be_dlg_intro", { n: it.name, s: it.data_bytes != null ? this._fmtBytes(it.data_bytes) : "—" }) }),
+      this._el("div", { class: "dlg-warn", text: this._t(k + "_warn") }),
+    ]);
+    const confirm = this._confirmCheck(this._t(k + "_confirm"));
+    const status = this._el("div", { class: "dlg-status" });
+    const out = this._el("pre", { class: "cfg-out" });
+    out.hidden = true;
+    body.append(confirm.node, status, out);
+    const cancel = this._el("button", { class: "vb-btn", text: this._t("dlg_cancel") });
+    const run = this._el("button", { class: "fd-open danger", text: this._t(k + "_go") });
+    run.disabled = true;
+    cancel.addEventListener("click", () => this._closeModal());
+    confirm.cb.addEventListener("change", () => { run.disabled = !confirm.cb.checked || this._modalBusy; });
+    const modal = this._openModal(this._t(k + "_title"), body, [cancel, run]);
+    run.addEventListener("click", async () => {
+      run.disabled = true;
+      confirm.cb.disabled = true;
+      status.className = "dlg-status busy";
+      status.textContent = this._t("be_starting");
+      const res = await this._ws({ type: "ha_percyta/build_env", action, confirm: true });
+      if (!res || res.error || !res.job) {
+        status.className = "dlg-status err";
+        status.textContent = this._t("dlg_error") + this._errText(res || { error: "action_failed" });
+        confirm.cb.disabled = false;
+        return;
+      }
+      cancel.textContent = this._t("dlg_close");
+      const t0 = Date.now();
+      let job = res.job;
+      const show = () => {
+        const st = job && job.status;
+        const done = st === "completed" || st === "failed" || st === "cancelled";
+        status.className = "dlg-status " + (st === "completed" ? "ok" : done ? "err" : "busy");
+        status.textContent = st === "completed" ? this._t("be_done")
+          : st === "failed" ? this._t("be_failed") + (job.error ? " (" + job.error + ")" : "")
+          : st === "cancelled" ? this._t("be_cancelled")
+          : this._ti(st === "running" ? "be_running_job" : "be_queued", { t: this._fmtDuration ? this._fmtDuration((Date.now() - t0) / 1000) : Math.round((Date.now() - t0) / 1000) + " s" });
+        if (st === "failed" && (job.output || []).length) { out.textContent = job.output.join("\n"); out.hidden = false; }
+        return done;
+      };
+      show();
+      // Stand abfragen, solange das Fenster offen ist (der Auftrag läuft in ESPHome auch ohne das Fenster weiter).
+      while (this._modal && this._modal.contains(modal) && Date.now() - t0 < 30 * 60 * 1000) {
+        await new Promise((r) => setTimeout(r, 2500));
+        const r = await this._ws({ type: "ha_percyta/build_env", action: "job", job_id: job.job_id });
+        if (r && r.job) job = r.job;
+        if (show()) {
+          if (job.status === "completed") this._refreshSoon(true); // Größen neu messen
+          break;
+        }
+      }
+    });
   }
 
   _sectionDatabase(d) {
@@ -5374,7 +5882,7 @@ class HaPercytaPanel extends HTMLElement {
         const sev = ["high", "medium", "low", "info"][worst] || "none";
         const tile = this._el("div", { class: "f-cat fc-" + sev + (fs.cat === key ? " active" : "") }, [
           this._el("div", { class: "f-cat-top" }, [
-            this._el("span", { class: "f-cat-icon", text: icon }),
+            this._ib(CAT_MDI[key], icon, "f-cat-ib"),
             this._el("span", { class: "f-cat-n", text: String(list.length) }),
           ]),
           this._el("div", { class: "f-cat-label", text: label }),
@@ -7639,6 +8147,8 @@ class HaPercytaPanel extends HTMLElement {
       { key: "conf", icon: "🧩", n: (d.findings || []).filter((f) => f.category === "config" && f.status === "open").reduce((a, f) => a + (f.items_total || 0), 0),
         title: "cc_conf", desc: this._t("cc_conf_d"), btn: "cc_btn_show", fn: () => this._showFindings("config"), soft: true, noTodo: true, hide: !Array.isArray(d.findings) },
       { key: "off", icon: "⏸️", n: off ? off.items_total : 0, title: "cc_off", desc: this._t("cc_off_d"), btn: "cc_btn_show", fn: () => this._openLink("#finding:automations_off"), soft: true, noTodo: true },
+      { key: "hacs", icon: "📦", n: ((d.hacs || {}).items || []).filter((i) => i.used === false).length, title: "cc_hacs", desc: this._t("cc_hacs_d"),
+        btn: "cc_btn_show", fn: () => this._goReport("hacs"), soft: true, noTodo: true, hide: !(d.hacs && d.hacs.available) },
       { key: "fnd", icon: "🧭", n: c.findings_open || 0, title: "cc_fnd", desc: this._t("cc_fnd_d"), btn: "cc_btn_show", fn: () => this._showFindings("all"), soft: true,
         hide: !Array.isArray(d.findings) },
       { key: "tok", icon: "🗝️", n: c.stale_tokens || 0, title: "cc_tok", desc: this._t("cc_tok_d"), btn: "cc_btn_review", fn: () => this._goReport("tokens") },
@@ -7842,6 +8352,7 @@ class HaPercytaPanel extends HTMLElement {
       ]),
       ...rows,
       this._el("div", { class: "sc-total", text: this._ti("sc_total", { n: sc.score }) }),
+      this._colorLegend(true),
       this._el("div", { class: "note", text: this._t("sc_scale") }),
       this._el("div", { class: "note", text: this._t("sc_vs_todo") }),
       this._el("div", { class: "note", text: this._t("sc_click") }),
@@ -7863,22 +8374,6 @@ class HaPercytaPanel extends HTMLElement {
     return { btn, panel };
   }
 
-  _careLinks(d) {
-    const c = d.counts || {};
-    const link = (label, fn) => {
-      const b = this._el("button", { class: "cc-link", text: label, attrs: { type: "button" } });
-      b.addEventListener("click", (e) => { e.stopPropagation(); fn(); });
-      return b;
-    };
-    return this._el("div", { class: "cc-links" }, [
-      link(`🧭 ${this._t("cc_l_findings")} (${c.findings_open || 0})`, () => this._showFindings("all")),
-      link("🗄️ " + this._t("cc_l_db"), () => this._goReport("database")),
-      link("🔁 " + this._t("db_t_replace").replace(/^\S+\s/, ""), () => this._dbDialog("replace", {})),
-      link("🗑️ " + this._t("db_t_purge").replace(/^\S+\s/, ""), () => this._dbDialog("purge", {})),
-      link("📜 " + this._t("db_t_log").replace(/^\S+\s/, ""), () => this._logDialog()),
-    ]);
-  }
-
   // Kompakte Vorschau im Kopfbereich (neben der Risiko-Verteilung).
   _carePreview(d) {
     const items = this._careItems(d);
@@ -7890,40 +8385,123 @@ class HaPercytaPanel extends HTMLElement {
     const head = this._el("div", { class: "cc-p-head" }, [
       this._careRing(sc),
       this._el("div", { class: "cc-p-title" }, [
-        this._el("div", { class: "cc-p-name", text: this._t("sec_care") }),
+        this._el("div", { class: "cc-p-name", text: this._t("sec_care").replace(/^[^\s\wÄÖÜäöü]+\s+/, "") }),
         this._el("div", { class: "cc-p-sum lvl-" + sc.level, text: this._t("sc_lvl_" + sc.level) }),
         this._el("div", { class: "muted small", text: todo ? this._ti("cc_todo", { n: todo }) : this._t("cc_all_ok") }),
+        this._careProgress(items, true),
       ]),
       this._el("div", { class: "cc-p-btns" }, [why.btn, open]),
     ]);
     const list = this._el("div", { class: "cc-p-list" });
     // Das letzte HA-Backup steht schon unter der Überschrift – hier die letzte Percyta-Sicherung.
-    items.filter((t) => t.key !== "bk").forEach((t) => {
+    // „Konfiguration prüfen“ gibt es im Pflege-Center unter System & Wartung (hier nur Übersicht).
+    const pv = items.filter((t) => t.key !== "bk" && t.key !== "cfg");
+    pv.filter((t) => !t.info && !t.noTodo).concat(pv.filter((t) => t.noTodo), pv.filter((t) => t.info)).forEach((t) => {
       const val = t.clean ? this._el("span", { class: "cc-p-ok", text: "✓" })
         : this._el("span", { class: "cc-p-n" + (t.warnState ? " warn" : t.info ? " info" : ""), text: String(t.n) });
-      const row = this._el("button", { class: "cc-p-row" + (t.clean ? " ok" : ""), attrs: { type: "button", title: t.desc } }, [
-        this._el("span", { class: "cc-p-ico", text: t.icon }),
+      const tone = t.clean ? "ok" : t.warnState ? "warn" : t.info ? "none" : "info";
+      const row = this._el("button", { class: "cc-p-row tn-" + tone + (t.clean ? " ok" : "") + (t.todo ? " todo" : "") + (t.noTodo ? " noscore" : ""),
+        attrs: { type: "button", title: t.desc + (t.noTodo ? " – " + this._t("cc_noscore") : "") } }, [
+        this._ib(CARE_MDI[t.key], t.icon, "cc-p-ib"),
         this._el("span", { class: "cc-p-lbl", text: this._t(t.title) }),
         val,
       ]);
       row.addEventListener("click", t.fn);
       list.appendChild(row);
     });
-    return this._el("div", { class: "riskbar-card cc-preview" }, [head, why.panel, list, this._careLinks(d)]);
+    return this._el("div", { class: "riskbar-card cc-preview" }, [head, why.panel, list]);
+  }
+
+  // Fortschritt eines Bereichs: wie viele Aufgaben schon erledigt (grün) sind.
+  _careProgress(items, compact) {
+    const list = items.filter((t) => !t.info && !t.noTodo);
+    if (!list.length) return null;
+    const done = list.filter((t) => t.clean).length;
+    const txt = this._ti("cc_prog", { a: done, b: list.length });
+    return this._el("div", { class: "cc-prog" + (compact ? " compact" : ""), attrs: { title: txt } }, [
+      this._el("div", { class: "cc-prog-bar" }, [this._el("span", { style: `width:${Math.round((done * 100) / list.length)}%` })]),
+      this._el("span", { class: "cc-prog-txt", text: txt }),
+    ]);
+  }
+
+  // Verlauf des Pflegebedarfs (je Scan ein Wert, gespeichert in Home Assistant).
+  _careHistNode(sc) {
+    const hist = (this._careHist || []).filter((h) => h && typeof h.s === "number" && h.t).slice(-30);
+    const box = this._el("div", { class: "cc-hist lvl-" + ((sc && sc.level) || "ok") });
+    box._sc = sc;
+    if (hist.length < 2) {
+      box.appendChild(this._el("span", { class: "cc-hist-lbl", text: this._t("cc_hist_t") }));
+      box.appendChild(this._el("span", { class: "muted", text: this._t("cc_hist_none") }));
+      return box;
+    }
+    const W = 160, H = 34, max = Math.max(20, ...hist.map((h) => h.s));
+    const pts = hist.map((h, i) => [(i * W) / (hist.length - 1), H - 3 - (h.s / max) * (H - 6)]);
+    const line = pts.map((p) => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ");
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    svg.setAttribute("class", "cc-spark");
+    svg.setAttribute("aria-hidden", "true");
+    const mk = (tag, attrs) => {
+      const e = document.createElementNS(ns, tag);
+      Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v));
+      svg.appendChild(e);
+    };
+    mk("polygon", { points: `0,${H} ${line} ${W},${H}`, class: "cc-spark-area" });
+    mk("polyline", { points: line, class: "cc-spark-line" });
+    const last = pts[pts.length - 1];
+    mk("circle", { cx: last[0].toFixed(1), cy: last[1].toFixed(1), r: "2.8", class: "cc-spark-dot" });
+    const first = hist[0];
+    const now = sc ? sc.score : hist[hist.length - 1].s;
+    box.setAttribute("title", hist.map((h) => `${new Date(h.t).toLocaleDateString(this._lang())}: ${h.s} %`).join("\n"));
+    box.append(
+      this._el("span", { class: "cc-hist-lbl", text: this._t("cc_hist_t") }),
+      svg,
+      this._el("span", { class: "cc-hist-cmp", text: this._ti("cc_hist_cmp", { a: this._ago(new Date(first.t)), o: first.s, n: now }) })
+    );
+    return box;
+  }
+
+  // Pflegebedarf des angezeigten Scans an Home Assistant melden (einmal je Scan) und Verlauf holen.
+  async _syncCareHist() {
+    const d = this._data && this._data.data;
+    if (!d || !this._hass || !this._hass.connection) return;
+    const msg = { type: "ha_percyta/care_history" };
+    try {
+      const t = this._data.generated_at || d.generated_at;
+      if (t) msg.add = { t: String(t), s: this._careScore(d).score };
+    } catch (e) {}
+    const r = await this._ws(msg);
+    if (!r || r.error || !Array.isArray(r.history)) return;
+    this._careHist = r.history;
+    const root = this.shadowRoot;
+    if (root) root.querySelectorAll(".cc-hist").forEach((el) => el.replaceWith(this._careHistNode(el._sc)));
+  }
+
+  // Platzhalter, solange noch nichts geladen ist (graue, sanft pulsierende Umrisse).
+  _skeleton(label) {
+    const sk = (cls) => this._el("div", { class: "sk " + cls });
+    return this._el("div", { class: "sk-wrap", attrs: { "aria-busy": "true", "aria-label": label || this._t("loading") } }, [
+      label ? this._el("div", { class: "muted small sk-lbl", text: label }) : null,
+      this._el("div", { class: "sk-kpi" }, Array.from({ length: 8 }, () => sk("sk-kpi-i"))),
+      this._el("div", { class: "sk-hero" }, [sk("sk-card"), sk("sk-card")]),
+      this._el("div", { class: "sk-rows" }, Array.from({ length: 6 }, () => sk("sk-row"))),
+    ]);
   }
 
   _careTileGrid(items) {
     const grid = this._el("div", { class: "cc-grid" });
     items.forEach((t) => {
       let btn;
-      if (t.href && !t.clean) btn = this._linkBtn(this._t(t.btn), t.href, "vb-btn small");
+      if (t.clean) btn = this._el("span", { class: "cc-chip", text: this._t("cc_clean") });
+      else if (t.href) btn = this._linkBtn(this._t(t.btn), t.href, "vb-btn small");
       else {
-        btn = this._el("button", { class: "vb-btn small", text: t.clean ? this._t("cc_clean") : this._t(t.btn) });
-        btn.disabled = t.clean;
+        btn = this._el("button", { class: "vb-btn small", text: this._t(t.btn) });
         btn.addEventListener("click", t.fn);
       }
-      grid.appendChild(this._el("div", { class: "cc-tile" + (t.clean ? " ok" : t.warnState ? " warn" : "") + (t.todo ? " todo" : ""), attrs: { "data-key": t.key } }, [
-        this._el("div", { class: "cc-top" }, [this._el("span", { class: "cc-ico", text: t.icon }), this._el("span", { class: "cc-n", text: t.clean ? "✓" : String(t.n) })]),
+      grid.appendChild(this._el("div", { class: "cc-tile" + (t.clean ? " ok" : t.warnState ? " warn" : t.info ? " info" : "") + (t.todo ? " todo" : "") + (t.noTodo ? " noscore" : ""),
+        attrs: Object.assign({ "data-key": t.key }, t.noTodo ? { title: this._t("cc_noscore") } : {}) }, [
+        this._el("div", { class: "cc-top" }, [this._ib(CARE_MDI[t.key], t.icon, "cc-ib"), this._el("span", { class: "cc-n", text: t.clean ? "✓" : String(t.n) })]),
         this._el("div", { class: "cc-title", text: this._t(t.title) }),
         this._el("div", { class: "cc-desc", text: t.desc }),
         btn,
@@ -7945,9 +8523,10 @@ class HaPercytaPanel extends HTMLElement {
     const hero = this._el("div", { class: "fd-hero cc-hero lvl-" + sc.level }, [
       this._careRing(sc),
       this._el("div", { class: "fd-hero-main" }, [
-        this._el("h2", { class: "fd-title", text: this._t("sec_care") }),
+        this._el("h2", { class: "fd-title", text: this._t("sec_care").replace(/^[^\s\wÄÖÜäöü]+\s+/, "") }),
         this._el("div", { class: "cc-p-sum lvl-" + sc.level, text: `${this._t("sc_lvl_" + sc.level)} · ${todo ? this._ti("cc_todo", { n: todo }) : this._t("cc_all_ok")}` }),
         this._el("div", { class: "muted small", style: "margin-top:6px;line-height:1.5", text: this._t("cc_intro") }),
+        this._careHistNode(sc),
       ]),
       why.btn,
     ]);
@@ -7960,15 +8539,21 @@ class HaPercytaPanel extends HTMLElement {
       this._jobViews = (this._jobViews || []).concat([view]);
       wrap.appendChild(this._el("div", { class: "fd-card cc-block" }, [this._el("h3", { text: "⏳ " + this._t("jv_title") }), view]));
     }
-    const sec = (title, node, aside) => this._el("div", { class: "fd-card cc-block" }, [
-      this._el("h3", { class: "cc-block-h" }, [this._el("span", { text: title }), aside ? this._el("span", { class: "cc-block-aside muted", text: aside }) : null]),
+    const sec = (title, node, aside, mdi, extra) => this._el("div", { class: "fd-card cc-block" }, [
+      this._el("h3", { class: "cc-block-h" }, [
+        mdi ? this._ib(mdi, (/^(\S+)\s/.exec(title) || [])[1] || "", "cc-h-ib") : null,
+        this._el("span", { text: mdi ? title.replace(/^[^\s\wÄÖÜäöü]+\s+/, "") : title }),
+        aside ? this._el("span", { class: "cc-block-aside muted", text: aside }) : null,
+        extra || null,
+      ]),
       node,
     ]);
     // Erst die Aufgaben, am Ende was du selbst entscheidest (zählt nicht zur Bewertung).
     const todoTiles = items.filter((t) => !t.info);
     const ordered = todoTiles.filter((t) => !t.noTodo).concat(todoTiles.filter((t) => t.noTodo));
-    wrap.appendChild(sec(this._t("cc_h_todo"), this._careTileGrid(ordered), todo ? this._ti("cc_todo", { n: todo }) : this._t("cc_all_ok")));
-    wrap.appendChild(sec(this._t("cc_h_system"), this._careTileGrid(items.filter((t) => t.info))));
+    wrap.appendChild(sec(this._t("cc_h_todo"), this._careTileGrid(ordered), todo ? this._ti("cc_todo", { n: todo }) : this._t("cc_all_ok"),
+      "mdi:broom", this._careProgress(items)));
+    wrap.appendChild(sec(this._t("cc_h_system"), this._careTileGrid(items.filter((t) => t.info)), null, "mdi:stethoscope"));
     // Reports (Befunde) auch hier – dieselbe Box wie auf der Hauptseite.
     const reports = this._sectionFindings(d, true);
     if (reports) {
@@ -7982,7 +8567,7 @@ class HaPercytaPanel extends HTMLElement {
 
     const tool = (icon, title, desc, fn) => {
       const card = this._el("button", { class: "cc-tool", attrs: { type: "button" } }, [
-        this._el("span", { class: "cc-tool-ico", text: icon }),
+        TOOL_MDI[icon] ? this._ib(TOOL_MDI[icon], icon, "cc-tool-ib") : this._el("span", { class: "cc-tool-ico", text: icon }),
         this._el("span", { class: "cc-tool-txt" }, [this._el("b", { text: title }), this._el("span", { class: "muted", text: desc })]),
       ]);
       card.addEventListener("click", fn);
@@ -7997,12 +8582,14 @@ class HaPercytaPanel extends HTMLElement {
       tool("💾", this._t("db_t_backup").replace(/^\S+\s/, ""), this._t("ct_backup"), () => this._backupDialog()),
       tool("🗄️", this._t("cc_l_db"), this._t("ct_db"), () => this._goReport("database")),
       tool("🧭", this._t("cc_l_findings"), this._t("ct_findings"), () => this._showFindings("all")),
+      tool("🔊", this._t("tts_btn_title"), this._ttsBytes(d) != null ? this._ti("ct_tts", { s: this._fmtBytes(this._ttsBytes(d)) }) : this._t("ct_tts_na"),
+        () => this._ttsClearDialog(this._ttsBytes(d))),
     ]);
     wrap.appendChild(sec(this._t("cc_h_tools"), this._el("div", {}, [
       this._el("div", { class: "db-calm", text: this._t("db_calm") }), tools,
-    ])));
-    const audit = this._el("div", { class: "audit-body" }, [this._el("div", { class: "muted small", text: "…" })]);
-    wrap.appendChild(sec(this._t("cc_h_log"), audit));
+    ]), null, "mdi:toolbox-outline"));
+    const audit = this._el("div", { class: "audit-body" }, [1, 2, 3].map(() => this._el("div", { class: "sk sk-line" })));
+    wrap.appendChild(sec(this._t("cc_h_log"), audit, null, "mdi:history"));
     this._loadAudit(audit, null);
     return wrap;
   }

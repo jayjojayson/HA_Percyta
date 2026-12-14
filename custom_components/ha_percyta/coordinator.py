@@ -18,6 +18,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .const import (
+    CARE_HISTORY_MAX,
     CONF_ALLOW_REVEAL,
     CONF_IGNORE_LABELS,
     CONF_INCLUDE_ADDONS,
@@ -101,6 +102,8 @@ class HAPercytaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         # Datenleichen, die der Nutzer als gewollt markiert hat (Entität kommt z. B. wieder):
         # Entitäts-ID → {"at": Zeitpunkt}. Gilt dauerhaft, bis der Nutzer es zurücknimmt.
         self.orphan_ok: dict[str, dict[str, Any]] = {}
+        # Verlauf des Pflegebedarfs: [{"t": Scan-Zeitpunkt, "s": Wert in %}], älteste zuerst.
+        self.care_history: list[dict[str, Any]] = []
         self.resolved_findings: list[dict[str, Any]] = []
         # Gespeicherte Stände werden erst nach dem Start geladen (bremst den Start von HA nicht).
         self._loaded = False
@@ -368,13 +371,21 @@ class HAPercytaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         acks = data.get("log_acks")
         if isinstance(acks, dict):
             self.log_acks = {str(k): v for k, v in acks.items() if isinstance(v, dict)}
+        hist = data.get("care_history")
+        if isinstance(hist, list):
+            self.care_history = [
+                {"t": str(h["t"]), "s": int(h["s"])}
+                for h in hist
+                if isinstance(h, dict) and h.get("t") and isinstance(h.get("s"), (int, float))
+            ][-CARE_HISTORY_MAX:]
 
     async def _save_finding_states(self) -> None:
         try:
             await self._findings_store.async_save(
                 {"states": self.finding_states, "resolved": self.resolved_findings,
                  "log_acks": getattr(self, "log_acks", {}),
-                 "orphan_ok": getattr(self, "orphan_ok", {})}
+                 "orphan_ok": getattr(self, "orphan_ok", {}),
+                 "care_history": getattr(self, "care_history", [])}
             )
         except Exception as err:  # noqa: BLE001
             _LOGGER.debug("Befund-Status konnte nicht gespeichert werden: %s", err)
@@ -643,6 +654,22 @@ class HAPercytaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         data["findings"] = findings
         # Sind alle Datenleichen gewollt, fällt der Befund weg – das ist kein „Behoben“.
         data["findings_suppressed"] = ["db_orphans"] if (ok_n and not rebuilt) else []
+
+    async def async_care_history(self, add: dict[str, Any] | None) -> dict:
+        """Verlauf des Pflegebedarfs liefern; optional den Wert eines Scans ergänzen (einmal je Scan)."""
+        await self.async_ready()
+        if add:
+            when = self._parse_dt(add.get("t"))
+            score = add.get("s")
+            if when is not None and isinstance(score, (int, float)) and 0 <= score <= 100:
+                key = str(add["t"])
+                if not any(h.get("t") == key for h in self.care_history):
+                    self.care_history.append({"t": key, "s": int(round(score))})
+                    epoch = datetime.min.replace(tzinfo=timezone.utc)
+                    self.care_history.sort(key=lambda h: self._parse_dt(h.get("t")) or epoch)
+                    self.care_history = self.care_history[-CARE_HISTORY_MAX:]
+                    await self._save_finding_states()
+        return {"history": list(self.care_history)}
 
     async def async_orphan_ok(self, ids: list[str], ok: bool) -> dict:
         """Datenleichen als gewollt markieren (ok=True) oder die Markierung aufheben."""

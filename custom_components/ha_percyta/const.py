@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 DOMAIN = "ha_percyta"
-VERSION = "1.2.8"
+VERSION = "1.2.9"
 
 # Konfigurations-/Options-Keys
 CONF_OUTPUT_DIR = "output_dir"
@@ -86,8 +86,17 @@ WS_TYPE_LOG_ACK = "ha_percyta/log_ack"
 # Erster Scan nach dem Start von Home Assistant: sobald das Panel geöffnet wird, spätestens
 # nach so vielen Sekunden (None = nur beim Öffnen des Panels). Bis dahin sind Geräte und
 # Integrationen verbunden (sonst zählen sie fälschlich als „nicht verfügbar“).
-FIRST_SCAN_DELAY = 120
+FIRST_SCAN_DELAY = 60
 WS_TYPE_ORPHAN_OK = "ha_percyta/orphan_ok"
+# Verlauf des Pflegebedarfs: Das Panel meldet je Scan seinen Wert (0–100 %).
+WS_TYPE_CARE_HISTORY = "ha_percyta/care_history"
+# Build-Umgebungen (ESPHome Device Builder): Info, Zurücksetzen, Veraltetes entfernen, Auftragsstand.
+WS_TYPE_BUILD_ENV = "ha_percyta/build_env"
+# TTS-Cache leeren (Home-Assistant-Aktion tts.clear_cache).
+WS_TYPE_TTS_CLEAR = "ha_percyta/tts_clear"
+# Aus HACS installierte Integration/Card deinstallieren.
+WS_TYPE_HACS_REMOVE = "ha_percyta/hacs_remove"
+CARE_HISTORY_MAX = 120
 # Höchstzahl gemerkter „gewollter“ Datenleichen.
 ORPHAN_OK_MAX = 2000
 # Quittierte Log-Fehler, die nicht mehr im System-Log stehen, nach dieser Zeit vergessen.

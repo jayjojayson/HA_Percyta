@@ -3,6 +3,42 @@
 Alle wichtigen Änderungen an **HA Percyta**. English version: [CHANGELOG.md](CHANGELOG.md).
 Ältere Versionen: siehe [GitHub-Releases](https://github.com/jayjojayson/HA_Percyta/releases).
 
+## v1.2.9
+
+### 🎨 Design
+Ein frischerer, modernerer Look – die Farbe einer Kachel oder Zeile zeigt jetzt auf einen Blick ihren Zustand.
+- **Pflege-Center-Kacheln in ihrer Statusfarbe:** Statt der dünnen farbigen Leiste am unteren Rand ist die ganze Kachel in der Farbe ihres Zustands eingefärbt – grün = alles sauber, orange = offene Aufgaben, blau = Hinweis/prüfen. Die Farbe wird in den Hintergrund des Themes gemischt und passt so zu hellem und dunklem Theme; beim Darüberfahren wird sie etwas kräftiger.
+- **Ein Farbsystem für das ganze Panel:** Die Zeilen auf der Hauptseite (Integrationen, Apps, Befunde …), die Befund-Kategorien, die Vorschau des Pflege-Centers und die Liste *Risiko & Datenschutz* nutzen dieselben Farben (rot = hohes Risiko/Fehler).
+- **Home-Assistant-Icons statt Emojis:** Kacheln, Kennzahlen, Werkzeuge und Listen zeigen Home-Assistant-Icons in einem farbigen Badge. Sie sehen auf jedem Gerät gleich aus (Emojis unterscheiden sich zwischen Windows, macOS, Android und iOS). Der HTML-Export behält die Emojis.
+- **„✓ Alles sauber“ als Chip:** Saubere Kacheln zeigen einen grünen Chip statt eines ausgegrauten Buttons.
+- **Fortschritt je Bereich:** *Aufräumen & Prüfen* zeigt einen Fortschrittsbalken (**„7 von 11 erledigt“**), auch in der Vorschau des Pflege-Centers auf der Hauptseite.
+- **Pflegebedarf-Ring mit Farbverlauf:** Der Ring läuft in einem Farbverlauf auf seine Stufenfarbe zu und leuchtet leicht.
+- **Was die Farben bedeuten:** *Warum?* bei *Risiko & Datenschutz* und im Pflege-Center erklärt jetzt die Farben (grün, orange, rot, blau, grau).
+- **Befund-Details ohne farbigen Rand links:** Das Icon neben dem Titel zeigt die Statusfarbe bereits.
+- **Kacheln unter System & Wartung in Grau:** Letztes Backup, Datenbank und Konfigurationsprüfung sind reine Information und jetzt grau (orange, wenn etwas Aufmerksamkeit braucht, z. B. ein altes Backup).
+- **Offene Aufgaben fallen auf:** Unter *Aufräumen & Prüfen* (und in der Vorschau auf der Hauptseite) bekommen Kacheln, die noch zu erledigen sind, einen kräftigeren Rahmen mit leichtem Schein.
+- **Kacheln, die nicht zählen, sind gestrichelt:** *Konfiguration & Dashboards* und *Ausgeschaltete Automationen* haben einen gestrichelten Rahmen und stehen immer am Ende – auch in der Vorschau. *Warum?* erklärt beide Rahmen.
+- **Pflege-Center folgt der Seitenbreite:** *Breite Ansicht* / *Schmale Ansicht* der Hauptseite gilt jetzt auch im Pflege-Center (bisher hatte es immer eine feste Breite).
+- **Aufgeräumte Pflege-Center-Vorschau:** Die Buttons unter den Kacheln (Befunde, Datenbank, Entität ersetzen, Daten löschen, Protokoll) und die Kachel *Konfiguration prüfen* sind von der Hauptseite verschwunden – Kacheln und Pflege-Center (*System & Wartung*) führen an dieselben Stellen.
+- **Neue Screenshots in der README** im aktuellen Design.
+
+### ✨ Neu
+- **TTS-Cache leeren:** Ein kleiner 🗑-Button neben *TTS-Cache* unter **Speicher & System** und das Werkzeug **TTS-Cache leeren** im Pflege-Center leeren den Zwischenspeicher der gesprochenen Ansagen – über die Home-Assistant-Aktion `tts.clear_cache`, mit kurzer Erklärung und Eintrag im Protokoll.
+- **ESPHome & Build-Dateien:** Neue Box auf der Hauptseite (*System & Details*) mit der Größe der App-Daten von ESPHome und Tessera samt ihren größten Ordnern. Für den ESPHome Device Builder: **Build-Umgebung zurücksetzen** (wie *Clean All* im ESPHome-Dashboard) und ab ESPHome 2026.12 **Veraltetes entfernen** (`esphome prune`) – mit Erklärung, Bestätigung, Fortschritt und Eintrag im Protokoll. Tessera nimmt das Aufräumen nur über die eigene Oberfläche an – HA Percyta zeigt dort die Größe und öffnet Tessera (Einstellungen → Build-Dateien).
+- **Marketplace (HACS): ungenutzte Integrationen & Cards:** Neue Box auf der Hauptseite (*System & Details*) und die Kachel *Ungenutzte Erweiterungen* im Pflege-Center. Sie listet alles aus dem Marketplace (seit Home Assistant 2026.11 fest eingebaut, auf älteren Versionen HACS) und markiert, was nirgends genutzt wird – nicht eingerichtete Integrationen und Cards, die in keinem Dashboard, keiner Automation, keinem Skript und keinem Theme vorkommen. **Deinstallieren …** entfernt sie genau wie das Deinstallieren im Marketplace bzw. in HACS (Cards samt Dashboard-Ressource) – mit Erklärung, Bestätigung und Eintrag im Protokoll. Eingerichtete Integrationen werden nie entfernt; im Zweifel heißt der Status „unklar“ und es wird nichts markiert.
+- **Verlauf des Pflegebedarfs:** Unter der Einleitung des Pflege-Centers zeigt eine kleine Kurve, wie sich der Wert entwickelt hat, z. B. *vor 11 Tagen: 18 % → jetzt 8 %* (beim Darüberfahren erscheinen alle Werte). HA Percyta speichert je Scan einen Wert (bis zu 120) in seinem eigenen Speicher – erfasst, wenn du dir einen Scan in HA Percyta ansiehst. Scans, die du nie öffnest, bleiben eine Lücke. Der Verlauf beginnt mit dieser Version.
+- **Kopfzeile mit Glas-Effekt:** Die Kopfzeile bleibt beim Scrollen oben stehen, ist leicht durchsichtig mit Unschärfe dahinter und bekommt einen Schatten, sobald du scrollst.
+- **Platzhalter beim Laden:** Während der Bericht lädt oder der erste Scan läuft, zeigen graue, sanft pulsierende Umrisse, wo gleich Inhalt erscheint (ohne Animation bei *reduzierter Bewegung*). Auch die Liste *Letzte Aktionen* nutzt sie.
+- **Tabellen:** etwas mehr Luft, dezente Streifen, hervorgehobene Zeile beim Darüberfahren. Lange Tabellen (mehr als 25 Zeilen) bekommen einen eigenen Bildlauf mit fester Kopfzeile.
+
+### 🐞 Fehlerbehebungen
+- Der Hinweis *Daten werden aktualisiert …* in der Kopfzeile war auf einer blauen Kopfzeile kaum lesbar – er nutzt jetzt die Textfarbe der Kopfzeile.
+- **Erster Scan nach dem Start früher:** Der erste Scan läuft jetzt rund 60 Sekunden nach dem Start von Home Assistant im Hintergrund (bisher 2 Minuten) – weiterhin erst, wenn Home Assistant vollständig gestartet ist, und früher, sobald du HA Percyta öffnest. Der Start von Home Assistant selbst wird dadurch nicht langsamer.
+- **Schnellerer Scan:** Die Apps werden jetzt gleichzeitig statt nacheinander abgefragt (bei vielen Apps spart das deutlich Zeit). Die Auswertung der Marketplace-Cards öffnet nur noch Dateien, wenn es nötig ist, und merkt sich unveränderte Dateien bis zum nächsten Scan.
+
+### ⚠️ Hinweise
+- **Nach dem Update Home Assistant neu starten** und das Browser-Fenster neu laden.
+
 ## v1.2.8
 
 ### ✨ Neu

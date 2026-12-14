@@ -8,6 +8,7 @@ ohne REST-API und ohne Token. Add-ons werden – falls ein Supervisor vorhanden 
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import os
 import re
@@ -25,6 +26,8 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
+from .build_envs import collect_build_envs
+from .hacs_tools import async_collect_hacs
 from .const import (
     DATAFLOW_TAGS,
     DB_ORPHANS_MAX,
@@ -114,6 +117,7 @@ HELPER_DOMAINS = (
     "schedule",
 )
 MAX_UPDATES = 50  # max. Anzahl gelisteter Updates
+ADDON_PARALLEL = 6  # gleichzeitige Supervisor-Abfragen je App (Details + CPU/RAM)
 MAX_DOMAINS = 25  # max. Anzahl gelisteter Entitäts-Domains
 MAX_DISABLED_ROWS = 200  # max. Zeilen "deaktiviert nach Integration"
 DB_TOP_ROWS = 30  # Top-Einträge je Datenbank-Tabelle
@@ -373,6 +377,23 @@ class HAPercytaScanner:
             addon["size_config"] = size.get("config")
             addon["size_bytes"] = (size.get("data") or 0) + (size.get("config") or 0)
 
+        # Aus HACS installierte Integrationen und Cards: welche werden nicht genutzt?
+        try:
+            hacs_info = await async_collect_hacs(
+                self.hass, getattr(self, "_dash_texts", None) or [],
+                bool(getattr(self, "_dash_complete", False)) and config_refs.get("dashboards") is not None,
+            )
+        except Exception as err:  # noqa: BLE001
+            _LOGGER.debug("HACS nicht auswertbar: %s", err)
+            hacs_info = {"available": False, "items": [], "unused": 0}
+
+        # Build-Umgebungen von ESPHome und Tessera (Größe der Daten-Ordner).
+        try:
+            build_envs = collect_build_envs(self.hass, addons, getattr(self, "_addon_parts", None) or {})
+        except Exception as err:  # noqa: BLE001
+            _LOGGER.debug("Build-Umgebungen nicht ermittelbar: %s", err)
+            build_envs = []
+
         # Gesamtgröße aller Custom Cards (dedupliziert nach gemessenem Pfad) und
         # Eingliederung in die /config-Aufschlüsselung (der Anteil wird aus dem
         # www-Eintrag herausgerechnet, damit er nicht doppelt zählt).
@@ -438,6 +459,8 @@ class HAPercytaScanner:
             "is_supervisor": _has_supervisor(),
             "integrations": integrations,
             "addons": addons,
+            "hacs": hacs_info,
+            "build_envs": build_envs,
             "custom_cards": custom_cards,
             "blueprints": blueprints,
             "config_refs": config_refs,
@@ -682,6 +705,7 @@ class HAPercytaScanner:
         if not sv.available:
             return {}
         self._addon_sizes = {}
+        self._addon_parts = {}
         async with sv:
             return await self._disk_categories(sv)
 
@@ -693,12 +717,18 @@ class HAPercytaScanner:
 
         # Mit max_depth=2 liefert der Supervisor zusätzlich die Unterordner je
         # Kategorie – bei "addons_data"/"addons_config" entspricht der Ordnername
-        # dem App-Slug. Klappt das nicht, wird die einfache Übersicht geladen.
+        # dem App-Slug. Tiefe 3 ergänzt die Ordner darin (z. B. build/cache von
+        # ESPHome und Tessera); der Supervisor misst ohnehin alles, nur die Antwort
+        # wird größer. Klappt das nicht, wird die einfache Übersicht geladen.
         data: dict[str, Any] = {}
-        try:
-            data = await _fetch({"max_depth": 2}, 45)
-        except Exception as err:  # noqa: BLE001
-            _LOGGER.debug("Speicher-Kategorien (Tiefe 2) nicht ladbar: %s", err)
+        for depth in (3, 2):
+            try:
+                data = await _fetch({"max_depth": depth}, 45)
+            except Exception as err:  # noqa: BLE001
+                _LOGGER.debug("Speicher-Kategorien (Tiefe %s) nicht ladbar: %s", depth, err)
+                data = {}
+            if data.get("children"):
+                break
         if not data.get("children"):
             try:
                 data = await _fetch(None, 15)
@@ -718,6 +748,12 @@ class HAPercytaScanner:
                 if not slug or used is None:
                     continue
                 self._addon_sizes.setdefault(str(slug), {})[kind] = int(used)
+                if kind == "data":
+                    self._addon_parts[str(slug)] = [
+                        {"name": str(p.get("label") or p.get("id") or "?")[:80], "bytes": int(p.get("used_bytes") or 0)}
+                        for p in (sub.get("children") or [])
+                        if isinstance(p, dict) and p.get("used_bytes") is not None
+                    ]
 
         children = []
         for child in data.get("children", []) or []:
@@ -1102,22 +1138,27 @@ class HAPercytaScanner:
             _LOGGER.warning("Add-on-Liste konnte nicht geladen werden: %s", err)
             return []
 
-        for addon in installed:
+        # Details und CPU/RAM je App – mehrere gleichzeitig (die CPU-Messung des Supervisors dauert je App
+        # rund eine Sekunde; nacheinander summiert sich das bei vielen Apps deutlich).
+        sem = asyncio.Semaphore(ADDON_PARALLEL)
+
+        async def _one(addon: dict[str, Any]) -> dict[str, Any]:
             slug = addon.get("slug")
             info = addon
             stats: dict[str, Any] = {}
             if slug:
-                try:
-                    detail = await sv.get(f"/addons/{slug}/info", seconds=30)
-                    info = detail.get("data", addon) or addon
-                except Exception as err:  # noqa: BLE001
-                    _LOGGER.debug("Add-on-Detail %s nicht ladbar: %s", slug, err)
-
-                stats = await self._addon_stats(sv, slug)
-
+                async with sem:
+                    try:
+                        detail = await sv.get(f"/addons/{slug}/info", seconds=30)
+                        info = detail.get("data", addon) or addon
+                    except Exception as err:  # noqa: BLE001
+                        _LOGGER.debug("Add-on-Detail %s nicht ladbar: %s", slug, err)
+                    stats = await self._addon_stats(sv, slug)
             built = self._build_addon(info)
             built["stats"] = stats
-            addons.append(built)
+            return built
+
+        addons.extend(await asyncio.gather(*(_one(a) for a in installed if isinstance(a, dict))))
 
         addons.sort(key=lambda a: (
             {"high": 0, "medium": 1, "low": 2}.get(a["analysis"]["risk_level"], 3),
@@ -1276,6 +1317,9 @@ class HAPercytaScanner:
         auch keine Befunde – und nichts gilt als „behoben“).
         """
         out: dict[str, Any] = {"dashboards": None, "resources": None, "energy": None}
+        # Für „ungenutzte Cards aus HACS“: alle Dashboard-Konfigurationen als Text.
+        self._dash_texts = []
+        self._dash_complete = True
         lovelace = self.hass.data.get("lovelace")
         if lovelace is not None:
             dashboards = getattr(lovelace, "dashboards", None)
@@ -1286,8 +1330,17 @@ class HAPercytaScanner:
                 for key, dash in list(dashboards.items()):
                     try:
                         cfg = await dash.async_load(False)
-                    except Exception:  # noqa: BLE001 – automatisch erzeugtes Dashboard o. Ä.
+                    except Exception as err:  # noqa: BLE001 – automatisch erzeugtes Dashboard o. Ä.
+                        # Ein Dashboard ohne gespeicherte Konfiguration (automatisch erzeugt) ist kein Problem –
+                        # jedes andere nicht lesbare macht „Card ungenutzt“ unsicher.
+                        if "ConfigNotFound" not in type(err).__name__:
+                            self._dash_complete = False
                         continue
+                    if isinstance(cfg, Mapping):
+                        try:
+                            self._dash_texts.append(json.dumps(cfg, default=str))
+                        except Exception:  # noqa: BLE001
+                            self._dash_complete = False
                     if not isinstance(cfg, Mapping) or cfg.get("strategy"):
                         continue
                     meta = getattr(dash, "config", None) or {}

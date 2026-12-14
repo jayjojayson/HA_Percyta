@@ -12,6 +12,8 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
 from .automation_test import async_test_automation
+from .build_envs import BuildEnvError, async_esphome_info, async_esphome_job, async_esphome_start
+from .hacs_tools import HacsError, async_hacs_remove
 from .const import (
     APP_NAME,
     CONF_ALLOW_REVEAL,
@@ -46,6 +48,10 @@ from .const import (
     WS_TYPE_JOB_STATUS,
     WS_TYPE_LOG_ACK,
     WS_TYPE_ORPHAN_OK,
+    WS_TYPE_CARE_HISTORY,
+    WS_TYPE_BUILD_ENV,
+    WS_TYPE_TTS_CLEAR,
+    WS_TYPE_HACS_REMOVE,
     WS_TYPE_PENDING_CLEANUP,
     WS_TYPE_REGISTRY_REMOVE,
     WS_TYPE_REPORT,
@@ -563,7 +569,117 @@ def _register_ws(hass: HomeAssistant) -> None:
             return
         connection.send_result(msg["id"], await coordinator.async_orphan_ok(msg["ids"], msg["ok"]))
 
-    for handler in (ws_scan_subscribe, ws_automation_test, ws_resolved_clear, ws_log_ack, ws_orphan_ok):
+    @websocket_api.websocket_command(
+        {
+            vol.Required("type"): WS_TYPE_CARE_HISTORY,
+            vol.Optional("add"): {
+                vol.Required("t"): vol.All(str, vol.Length(min=10, max=40)),
+                vol.Required("s"): vol.All(vol.Coerce(int), vol.Range(min=0, max=100)),
+            },
+        }
+    )
+    @websocket_api.require_admin
+    @websocket_api.async_response
+    async def ws_care_history(hass, connection, msg):
+        """Verlauf des Pflegebedarfs (nur Percytas eigener Speicher)."""
+        coordinator = _get_coordinator(hass)
+        if coordinator is None:
+            connection.send_error(msg["id"], "not_ready", "HA Percyta ist nicht eingerichtet.")
+            return
+        connection.send_result(msg["id"], await coordinator.async_care_history(msg.get("add")))
+
+    @websocket_api.websocket_command(
+        {
+            vol.Required("type"): WS_TYPE_BUILD_ENV,
+            vol.Required("action"): vol.In(["info", "reset", "prune", "job"]),
+            vol.Optional("job_id"): vol.All(str, vol.Length(min=1, max=80)),
+            vol.Optional("confirm"): bool,
+        }
+    )
+    @websocket_api.require_admin
+    @websocket_api.async_response
+    async def ws_build_env(hass, connection, msg):
+        """ESPHome Device Builder: Info, Build-Umgebung zurücksetzen, Veraltetes entfernen, Auftragsstand."""
+        action = msg["action"]
+        user = getattr(connection.user, "name", None) or getattr(connection.user, "id", None)
+        try:
+            if action == "info":
+                result = await async_esphome_info(hass)
+            elif action == "job":
+                result = await async_esphome_job(hass, msg.get("job_id") or "")
+            else:
+                if not msg.get("confirm"):
+                    connection.send_result(msg["id"], {"error": "confirm_required"})
+                    return
+                result = await async_esphome_start(hass, action)
+                tools = _get_tools(hass)
+                if tools is not None:
+                    await tools.async_log(user, "esphome_" + action, True, target="ESPHome Device Builder")
+                _LOGGER.warning("HA Percyta: ESPHome %s von %s gestartet", "Build-Umgebung zurücksetzen" if action == "reset" else "Veraltetes entfernen", user)
+        except BuildEnvError as err:
+            if action in ("reset", "prune"):
+                tools = _get_tools(hass)
+                if tools is not None:
+                    await tools.async_log(user, "esphome_" + action, False, target="ESPHome Device Builder", error=err.code)
+            connection.send_result(msg["id"], {"error": err.code, "message": str(err) if str(err) != err.code else ""})
+            return
+        except Exception as err:  # noqa: BLE001
+            _LOGGER.exception("HA Percyta: ESPHome-Aktion fehlgeschlagen")
+            connection.send_result(msg["id"], {"error": "action_failed", "message": str(err)})
+            return
+        connection.send_result(msg["id"], result)
+
+    @websocket_api.websocket_command({vol.Required("type"): WS_TYPE_TTS_CLEAR})
+    @websocket_api.require_admin
+    @websocket_api.async_response
+    async def ws_tts_clear(hass, connection, msg):
+        """TTS-Cache leeren – über die Home-Assistant-Aktion tts.clear_cache."""
+        user = getattr(connection.user, "name", None) or getattr(connection.user, "id", None)
+        tools = _get_tools(hass)
+        if not hass.services.has_service("tts", "clear_cache"):
+            connection.send_result(msg["id"], {"error": "tts_unavailable"})
+            return
+        try:
+            await hass.services.async_call("tts", "clear_cache", {}, blocking=True, context=connection.context(msg))
+        except Exception as err:  # noqa: BLE001
+            _LOGGER.warning("HA Percyta: TTS-Cache leeren fehlgeschlagen: %s", err)
+            if tools is not None:
+                await tools.async_log(user, "tts_clear", False, error=str(err)[:200])
+            connection.send_result(msg["id"], {"error": "action_failed", "message": str(err)})
+            return
+        if tools is not None:
+            await tools.async_log(user, "tts_clear", True, target="tts.clear_cache")
+        connection.send_result(msg["id"], {"ok": True})
+
+    @websocket_api.websocket_command(
+        {
+            vol.Required("type"): WS_TYPE_HACS_REMOVE,
+            vol.Required("repository"): vol.All(str, vol.Match(r"^\d{1,20}$")),
+            vol.Required("confirm"): True,
+        }
+    )
+    @websocket_api.require_admin
+    @websocket_api.async_response
+    async def ws_hacs_remove(hass, connection, msg):
+        """Aus HACS installierte Integration/Card deinstallieren (wie in HACS selbst)."""
+        user = getattr(connection.user, "name", None) or getattr(connection.user, "id", None)
+        tools = _get_tools(hass)
+        try:
+            result = await async_hacs_remove(hass, msg["repository"])
+        except HacsError as err:
+            if tools is not None:
+                await tools.async_log(user, "hacs_remove", False, target=msg["repository"], error=err.code)
+            connection.send_result(msg["id"], {"error": err.code, "message": str(err) if str(err) != err.code else ""})
+            return
+        if tools is not None:
+            await tools.async_log(user, "hacs_remove", True, target=result.get("name"))
+        _LOGGER.warning("HA Percyta: %s über HACS deinstalliert von %s", result.get("name"), user)
+        coordinator = _get_coordinator(hass)
+        if coordinator is not None:
+            hass.async_create_task(coordinator.async_request_refresh())
+        connection.send_result(msg["id"], result)
+
+    for handler in (ws_scan_subscribe, ws_automation_test, ws_resolved_clear, ws_log_ack, ws_orphan_ok, ws_care_history, ws_build_env, ws_tts_clear, ws_hacs_remove):
         websocket_api.async_register_command(hass, handler)
 
     for handler in (ws_entity_disable, ws_entry_reload, ws_device_remove, ws_config_delete, ws_pending_cleanup):
