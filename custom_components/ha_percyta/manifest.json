@@ -4,6 +4,7 @@
   "after_dependencies": [
     "backup",
     "energy",
+    "esphome",
     "recorder"
   ],
   "codeowners": [
