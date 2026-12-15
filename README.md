@@ -639,10 +639,22 @@ is recorded with every scan, even without opening the panel.
 
 ### 🤖 AI access (v1.3.0)
 
-HA Percyta offers its own API for AI assistants (needs Home Assistant 2026.11 or newer). Select **HA Percyta** in
-your assistant (OpenAI, Anthropic, Google, Ollama …) under *Control Home Assistant*, or in the **Model Context
-Protocol Server** integration for desktop apps such as ChatGPT Then you can ask things like *“What needs care in my
-home?”*, *“Where is light.kitchen used?”* or *“Which integrations have high-risk access?”*.
+HA Percyta provides its tools as its own AI interface **“HA Percyta”** (needs Home Assistant 2026.11 or newer).
+How an AI gets them depends on where it runs:
+
+- **AI programs outside Home Assistant (MCP):** they connect to Home Assistant's **Model Context Protocol Server**
+  integration. With its default setting it exposes all AI tools – HA Percyta is included automatically. From
+  Home Assistant 2026.12 there is also an own address with only HA Percyta's tools: `/api/mcp/ha_percyta`
+  (administrators only). How to connect a program is described in the
+  [MCP server docs](https://www.home-assistant.io/integrations/mcp_server/).
+- **AI assistant in Home Assistant (Assist):** a conversation agent (OpenAI, Google, Anthropic, Ollama …) only gets
+  the AI tools ticked in it. Open the conversation agent's options (cog) and also tick **HA Percyta** under
+  *AI tools*. This only works when an administrator chats in the app or browser – voice devices have no user, and
+  Home Assistant rejects the request of a conversation agent with HA Percyta there. Best use a separate agent for chatting.
+
+Then just ask, e.g. *“Run a scan in HA Percyta”* (needs *Allow changes*), *“What needs care in my home?”*,
+*“Where is light.kitchen used?”* or *“Which integrations have high-risk access?”*. The page **AI access** shows
+whether the MCP server is set up and in which conversation agents HA Percyta is ticked.
 
 You decide in **care center › ⚙️ (top right) › AI access**:
 - **Off by default.** Without your permission the AI gets no tools at all.

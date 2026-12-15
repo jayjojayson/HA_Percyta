@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import os
 import time
+from typing import Any
 
 import voluptuous as vol
 from homeassistant.components import frontend, panel_custom, websocket_api
@@ -691,6 +692,7 @@ def _register_ws(hass: HomeAssistant) -> None:
             "ai_supported": AI_SUPPORTED,
             "ai_tools": tool_catalog(),
             "ai_selected_in": _llm_selected_in(hass),
+            "ai_mcp": _mcp_status(hass),
             "check_types": sorted(TYPE_SOURCES),
         })
 
@@ -772,6 +774,8 @@ def _llm_selected_in(hass: HomeAssistant) -> list[str]:
     """Wo die Schnittstelle „HA Percyta“ ausgewählt ist (KI-Assistenten, MCP-Server)."""
     out: list[str] = []
     for entry in hass.config_entries.async_entries():
+        if entry.domain == "mcp_server":  # MCP-Server: eigener Status (_mcp_status)
+            continue
         sources = [(entry.title, entry.options), (entry.title, entry.data)]
         for sub in (getattr(entry, "subentries", None) or {}).values():
             sources.append((getattr(sub, "title", None) or entry.title, getattr(sub, "data", None) or {}))
@@ -784,6 +788,34 @@ def _llm_selected_in(hass: HomeAssistant) -> list[str]:
                 if name not in out:
                     out.append(name)
     return out
+
+
+def _mcp_status(hass: HomeAssistant) -> dict[str, Any]:
+    """Stand des MCP-Servers von Home Assistant (für die Anleitung auf der Seite „KI-Zugriff“)."""
+    try:
+        from homeassistant.const import MAJOR_VERSION, MINOR_VERSION  # noqa: PLC0415
+
+        own_url = (MAJOR_VERSION, MINOR_VERSION) >= (2026, 12)  # /api/mcp/<API-ID> gibt es ab 2026.12
+    except Exception:  # noqa: BLE001
+        own_url = False
+    entries = hass.config_entries.async_entries("mcp_server")
+    if not entries:
+        return {"installed": False, "own_url": own_url, "api_id": AI_API_ID}
+    entry = entries[0]
+    data = entry.data or {}
+    apis = data.get("llm_hass_api") or []
+    if isinstance(apis, str):
+        apis = [apis]
+    state = getattr(entry.state, "value", str(entry.state))
+    return {
+        "installed": True,
+        "loaded": state == "loaded",
+        "all": bool(data.get("all_llm_apis")),
+        "selected": AI_API_ID in apis,
+        "read_only": bool(data.get("read_only")),
+        "own_url": own_url,
+        "api_id": AI_API_ID,
+    }
 
 
 def _get_tools(hass: HomeAssistant) -> DbTools | None:

@@ -636,11 +636,24 @@ Scan festgehalten, auch ohne geöffnetes Panel.
 
 ### 🤖 KI-Zugriff (v1.3.0)
 
-HA Percyta bietet eine eigene Schnittstelle für KI-Assistenten (ab Home Assistant 2026.11). Wähle **HA Percyta** in
-deinem Assistenten (OpenAI, Anthropic, Google, Ollama …) unter *Steuerung von Home Assistant* aus oder in der
-Integration **Model Context Protocol Server** für Desktop-Apps wie ChatGPT Dann kannst du z. B. fragen:
-*„Was muss ich in meinem Home Assistant pflegen?“*, *„Wo wird light.kueche verwendet?“* oder *„Welche Integrationen
-haben riskante Zugriffe?“*.
+HA Percyta stellt seine Werkzeuge als eigene KI-Schnittstelle **„HA Percyta“** bereit (ab Home Assistant 2026.11).
+Wie eine KI sie bekommt, hängt davon ab, wo sie läuft:
+
+- **KI-Programme außerhalb von Home Assistant (MCP):** Sie verbinden sich mit der Integration **Model Context
+  Protocol Server** von Home Assistant. Mit ihrer Standard-Einstellung gibt sie alle KI-Werkzeuge frei – HA Percyta
+  ist dann automatisch dabei. Ab Home Assistant 2026.12 gibt es zusätzlich eine eigene Adresse nur mit den Werkzeugen
+  von HA Percyta: `/api/mcp/ha_percyta` (nur für Administratoren). Wie du ein Programm verbindest, steht in der
+  [Anleitung des MCP-Servers](https://www.home-assistant.io/integrations/mcp_server/).
+- **KI-Assistent in Home Assistant (Assist):** Ein Gesprächsagent (OpenAI, Google, Anthropic, Ollama …) bekommt nur
+  die KI-Werkzeuge, die bei ihm angehakt sind. In den Optionen des Gesprächsagenten (Zahnrad) unter *KI-Werkzeuge*
+  zusätzlich **HA Percyta** anhaken. Das klappt nur, wenn ein Administrator in der App oder im Browser schreibt –
+  Sprachgeräte haben keinen Benutzer, dort lehnt Home Assistant die Anfrage eines Gesprächsagenten mit HA Percyta
+  ab. Für den Chat am besten einen eigenen Agenten nutzen.
+
+Dann einfach fragen, z. B. *„Starte einen Scan in HA Percyta“* (braucht *Änderungen erlauben*), *„Was muss ich in
+meinem Home Assistant pflegen?“*, *„Wo wird light.kueche verwendet?“* oder *„Welche Integrationen haben riskante
+Zugriffe?“*. Die Seite **KI-Zugriff** zeigt, ob der MCP-Server eingerichtet ist und bei welchen Gesprächsagenten
+HA Percyta angehakt ist.
 
 Du entscheidest im **Pflege-Center › ⚙️ (oben rechts) › KI-Zugriff**:
 - **Standardmäßig aus.** Ohne deine Freigabe bekommt die KI keine Werkzeuge.

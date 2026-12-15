@@ -1645,10 +1645,29 @@ const V13 = {
     ai_kind_looks: "schaut nur", ai_kind_changes: "ändert", ai_kind_removes: "löscht Cache",
     ai_g_care: "Pflege-Center", ai_g_findings: "Befunde", ai_g_search: "Suche", ai_g_system: "System & Speicher", ai_g_security: "Sicherheit & Risiko",
     ai_g_people: "Benutzer & Tokens", ai_g_log: "Protokolle", ai_g_changes: "Änderungen",
-    ai_h_where: "Wo ist HA Percyta ausgewählt?", ai_selected: "Ausgewählt in: {l}", ai_not_selected: "Noch in keinem KI-Assistenten ausgewählt.",
-    ai_step1: "Einstellungen › Sprachassistenten öffnen und den Assistenten mit deiner KI bearbeiten (oder die KI-Integration unter Geräte & Dienste konfigurieren).",
-    ai_step2: "Unter „Steuerung von Home Assistant“ zusätzlich „HA Percyta“ ankreuzen.",
-    ai_step3: "Für Desktop-Apps wie ChatGPT: die Integration „Model Context Protocol Server“ einrichten und dort ebenfalls „HA Percyta“ wählen.",
+    ai_h_use: "So kommt die KI an HA Percyta",
+    ai_use_intro: "Ist der KI-Zugriff oben erlaubt, stellt HA Percyta seine Werkzeuge in Home Assistant als Schnittstelle „HA Percyta“ bereit. Wie eine KI sie bekommt, hängt davon ab, wo sie läuft:",
+    ai_mcp_t: "KI-Programme außerhalb von Home Assistant (über MCP)",
+    ai_mcp_h: "Programme, die das Model Context Protocol (MCP) können, verbinden sich mit dem MCP-Server von Home Assistant. Mit seiner Standard-Einstellung gibt er alle KI-Werkzeuge frei – HA Percyta ist dann automatisch dabei, du musst nichts extra auswählen.",
+    ai_mcp_none: "Der MCP-Server ist noch nicht eingerichtet.", ai_mcp_setup: "MCP-Server einrichten",
+    ai_mcp_off: "Der MCP-Server ist eingerichtet, aber gerade nicht geladen.",
+    ai_mcp_all: "MCP-Server eingerichtet – HA Percyta ist über die Hauptadresse /api/mcp dabei (alle KI-Werkzeuge).",
+    ai_mcp_sel: "MCP-Server eingerichtet – HA Percyta ist für die Hauptadresse /api/mcp ausgewählt.",
+    ai_mcp_not: "MCP-Server eingerichtet – auf der Hauptadresse /api/mcp ist HA Percyta nicht freigegeben. Nutze die eigene Adresse unten oder gib in den Optionen des MCP-Servers alle KI-Werkzeuge bzw. HA Percyta frei.",
+    ai_mcp_ro: "Die Hauptadresse steht im MCP-Server auf „Nur lesen“ – ändernde Werkzeuge von HA Percyta gibt es dort nicht. Für die eigene Adresse gilt nur die Einstellung hier.",
+    ai_mcp_own: "Eigene Adresse nur mit den Werkzeugen von HA Percyta:", ai_mcp_copy: "Kopieren", ai_mcp_copied: "Kopiert ✓",
+    ai_mcp_own_h: "Nur für Administratoren. Wie du dein Programm verbindest und anmeldest, steht in der Anleitung des MCP-Servers.",
+    ai_mcp_docs: "Anleitung MCP-Server", ai_conv_open: "Geräte & Dienste öffnen", ai_mcp_open: "MCP-Server öffnen",
+    ai_conv_t: "KI-Assistent in Home Assistant (Assist)",
+    ai_conv_h: "Ein Gesprächsagent in Home Assistant (z. B. von OpenAI, Google, Anthropic oder Ollama) bekommt nur die KI-Werkzeuge, die bei ihm angehakt sind. Das legt Home Assistant so fest – HA Percyta kann sich dort nicht selbst eintragen.",
+    ai_conv_s1: "Einstellungen › Geräte & Dienste › deine KI-Integration öffnen.",
+    ai_conv_s2: "Beim Gesprächsagenten auf das Zahnrad (Konfigurieren) tippen.",
+    ai_conv_s3: "Unter „KI-Werkzeuge“ (englisch „AI tools“) zusätzlich „HA Percyta“ anhaken und speichern.",
+    ai_conv_warn: "Wichtig: Das klappt nur, wenn du als Administrator in der App oder im Browser mit dem Assistenten schreibst. Sprachgeräte haben keinen Benutzer – nutzt so ein Gerät einen Gesprächsagenten mit HA Percyta, lehnt Home Assistant die ganze Anfrage ab. Leg dafür am besten einen eigenen Gesprächsagenten nur für den Chat an.",
+    ai_selected: "Angehakt bei: {l}", ai_not_selected: "Noch bei keinem Gesprächsagenten angehakt.",
+    ai_try_t: "Danach einfach fragen", ai_try: "„Starte einen Scan in HA Percyta“ · „Was muss ich in meinem Home Assistant pflegen?“ · „Wo wird light.kueche verwendet?“ · „Welche Integrationen haben riskante Zugriffe?“",
+    ai_try_off: "Der KI-Zugriff ist oben noch aus – bis dahin bekommt keine KI Werkzeuge von HA Percyta.",
+    ai_try_read: "„Scan starten“ ist eine Änderung: Dafür oben „Änderungen erlauben“ wählen. Im Modus „Nur lesen“ arbeitet die KI mit dem Stand des letzten Scans.",
     ai_h_rules: "Immer so – egal was hier eingestellt ist",
     ai_rule1: "Secrets, API-Keys, Token-Werte und IP-Adressen gibt HA Percyta nie an eine KI – nur Anzahlen.",
     ai_rule2: "Nur angemeldete Administratoren – nie über Sprachassistenten ohne Benutzer.",
@@ -1709,10 +1728,29 @@ const V13 = {
     ai_kind_looks: "only looks", ai_kind_changes: "changes", ai_kind_removes: "clears cache",
     ai_g_care: "Care center", ai_g_findings: "Findings", ai_g_search: "Search", ai_g_system: "System & storage", ai_g_security: "Security & risk",
     ai_g_people: "Users & tokens", ai_g_log: "Logs", ai_g_changes: "Changes",
-    ai_h_where: "Where is HA Percyta selected?", ai_selected: "Selected in: {l}", ai_not_selected: "Not selected in any AI assistant yet.",
-    ai_step1: "Open Settings › Voice assistants and edit the assistant with your AI (or configure the AI integration under Devices & services).",
-    ai_step2: "Under “Control Home Assistant”, also tick “HA Percyta”.",
-    ai_step3: "For desktop apps such as ChatGPT: set up the “Model Context Protocol Server” integration and select “HA Percyta” there too.",
+    ai_h_use: "How the AI gets to HA Percyta",
+    ai_use_intro: "Once AI access is allowed above, HA Percyta provides its tools in Home Assistant as the interface “HA Percyta”. How an AI gets them depends on where it runs:",
+    ai_mcp_t: "AI programs outside Home Assistant (via MCP)",
+    ai_mcp_h: "Programs that speak the Model Context Protocol (MCP) connect to Home Assistant's MCP server. With its default setting it exposes all AI tools – HA Percyta is included automatically, you don't have to select anything.",
+    ai_mcp_none: "The MCP server is not set up yet.", ai_mcp_setup: "Set up MCP server",
+    ai_mcp_off: "The MCP server is set up but currently not loaded.",
+    ai_mcp_all: "MCP server set up – HA Percyta is included on the main address /api/mcp (all AI tools).",
+    ai_mcp_sel: "MCP server set up – HA Percyta is selected for the main address /api/mcp.",
+    ai_mcp_not: "MCP server set up – HA Percyta is not exposed on the main address /api/mcp. Use its own address below, or expose all AI tools or HA Percyta in the MCP server options.",
+    ai_mcp_ro: "The main address is set to “Read-only” in the MCP server – HA Percyta's changing tools are not available there. For its own address only the setting here applies.",
+    ai_mcp_own: "Own address with only HA Percyta's tools:", ai_mcp_copy: "Copy", ai_mcp_copied: "Copied ✓",
+    ai_mcp_own_h: "Administrators only. How to connect and sign in your program is described in the MCP server documentation.",
+    ai_mcp_docs: "MCP server docs", ai_conv_open: "Open devices & services", ai_mcp_open: "Open MCP server",
+    ai_conv_t: "AI assistant in Home Assistant (Assist)",
+    ai_conv_h: "A conversation agent in Home Assistant (e.g. from OpenAI, Google, Anthropic or Ollama) only gets the AI tools ticked in it. That's how Home Assistant works – HA Percyta can't add itself there.",
+    ai_conv_s1: "Open Settings › Devices & services › your AI integration.",
+    ai_conv_s2: "Tap the cog (Configure) on the conversation agent.",
+    ai_conv_s3: "Under “AI tools”, also tick “HA Percyta” and save.",
+    ai_conv_warn: "Important: this only works when you chat with the assistant as an administrator in the app or browser. Voice devices have no user – if such a device uses a conversation agent with HA Percyta, Home Assistant rejects the whole request. Best create a separate conversation agent just for chatting.",
+    ai_selected: "Ticked in: {l}", ai_not_selected: "Not ticked in any conversation agent yet.",
+    ai_try_t: "Then just ask", ai_try: "“Run a scan in HA Percyta” · “What do I need to tidy up in my Home Assistant?” · “Where is light.kitchen used?” · “Which integrations have risky access?”",
+    ai_try_off: "AI access is still off above – until then no AI gets tools from HA Percyta.",
+    ai_try_read: "“Start scan” is a change: choose “Allow changes” above. In “Read only” mode the AI works with the result of the last scan.",
     ai_h_rules: "Always – whatever is set here",
     ai_rule1: "HA Percyta never gives secrets, API keys, token values or IP addresses to an AI – only counts.",
     ai_rule2: "Signed-in administrators only – never through voice assistants without a user.",
@@ -2784,6 +2822,10 @@ class HaPercytaPanel extends HTMLElement {
       .set-input.bad { border-color:var(--error-color,#db4437); }
       .set-save { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
       .ok-line { color:var(--success-color,#43a047); font-size:13px; }
+      .set-p { margin-top:6px; line-height:1.5; }
+      .set-url { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:6px; }
+      .set-url code { padding:6px 10px; border-radius:8px; background:var(--secondary-background-color,#2b2b2b); border:1px solid var(--divider-color);
+        font-size:12.5px; word-break:break-all; user-select:all; }
       .hacs-ok { margin-top:8px; }
       .hacs-cell .muted { font-size:11.5px; }
       .small { font-size:12px; }
@@ -3370,17 +3412,24 @@ class HaPercytaPanel extends HTMLElement {
       .cc-block { margin-bottom:16px; }
       .cc-block .cc-grid { padding:0; }
       .cc-hero-wrap { position:relative; }
-      .care-page .cc-hero > .fd-hero-main > .fd-title { padding-right:44px; }
-      @media (max-width:600px) { .care-page .cc-hero { flex-wrap:wrap; row-gap:14px; } .care-page .cc-hero > .fd-hero-main { flex-basis:100%; order:-1; } }
-      @media (min-width:981px) { .care-page .cc-hero { padding-right:64px; } .care-page .cc-hero > .fd-hero-main > .fd-title { padding-right:0; } }
-      .cc-cog { position:absolute; top:12px; right:12px; z-index:2; width:40px; height:40px; border-radius:50%; display:inline-flex;
+      .cc-hero-side { display:flex; flex-direction:column; align-items:flex-end; gap:12px; align-self:flex-start; flex:none; }
+      .care-page .cc-hero { align-items:flex-start; }
+      .care-page .cc-hero > .cc-ring, .care-page .cc-hero > :first-child { align-self:center; }
+      @media (max-width:600px) {
+        .care-page .cc-hero { flex-wrap:wrap; row-gap:14px; align-items:center; }
+        .care-page .cc-hero > .fd-hero-main { flex-basis:100%; order:-1; }
+        .care-page .cc-hero > .fd-hero-main > .fd-title { padding-right:44px; }
+        .cc-hero-side { display:contents; }
+        .care-page .cc-hero .cc-cog { position:absolute; top:12px; right:12px; z-index:2; }
+      }
+      .cc-cog { position:relative; width:40px; height:40px; border-radius:50%; display:inline-flex;
         align-items:center; justify-content:center; cursor:pointer; color:var(--secondary-text-color); font-size:19px; line-height:1;
         background:var(--secondary-background-color,#2b2b2b); border:1px solid var(--divider-color); --mdc-icon-size:22px;
         transition:color .15s, border-color .15s, transform .3s; }
       .cc-cog:hover, .cc-cog.open { color:var(--primary-color); border-color:var(--primary-color); }
       .cc-cog.open { transform:rotate(45deg); }
       .cc-cog:focus-visible { outline:2px solid var(--primary-color); outline-offset:2px; }
-      .cc-cog-menu { position:absolute; top:58px; right:12px; z-index:5; width:min(340px, calc(100% - 24px)); padding:8px;
+      .cc-cog-menu { position:absolute; top:64px; right:22px; z-index:5; width:min(340px, calc(100% - 24px)); padding:8px;
         display:flex; flex-direction:column; gap:4px; border-radius:14px; border:1px solid var(--divider-color);
         background:var(--card-background-color,#1c1c1c); box-shadow:0 10px 28px rgba(0,0,0,.35); }
       .cc-cog-menu[hidden] { display:none; }
@@ -8778,7 +8827,6 @@ class HaPercytaPanel extends HTMLElement {
         this._careHistNode(sc),
         this._topGainNode(sc),
       ]),
-      why.btn,
     ]);
     // v1.3.0: Einstellungen (KI-Zugriff, Prüfungen & Ausnahmen) über das Zahnrad oben rechts
     const cogIco = this._icon("mdi:cog-outline", "⚙️");
@@ -8818,11 +8866,16 @@ class HaPercytaPanel extends HTMLElement {
       };
       window.addEventListener("pointerdown", outside, true);
       window.addEventListener("keydown", outside, true);
+      const wr = heroWrap.getBoundingClientRect(), cr = cog.getBoundingClientRect();
+      menu.style.top = Math.round(cr.bottom - wr.top + 8) + "px";
+      menu.style.right = Math.max(8, Math.round(wr.right - cr.right)) + "px";
       const first = menu.querySelector(".cc-cog-item");
       if (first) first.focus();
     });
-    hero.appendChild(cog);
-    wrap.appendChild(this._el("div", { class: "cc-hero-wrap" }, [hero, menu]));
+    // Rechte Spalte: Zahnrad oben, „Warum?“ direkt darunter
+    hero.appendChild(this._el("div", { class: "cc-hero-side" }, [cog, why.btn]));
+    const heroWrap = this._el("div", { class: "cc-hero-wrap" }, [hero, menu]);
+    wrap.appendChild(heroWrap);
     if (!this._settings) this._loadSettings().then((r) => { if (r && this._page === "care") this._render(); });
     wrap.appendChild(why.panel);
     why.panel.classList.add("fd-card");
@@ -9065,14 +9118,53 @@ class HaPercytaPanel extends HTMLElement {
       this._el("h3", { class: "set-h", text: this._t("ai_h_tools") }),
       this._el("div", { class: "muted small", style: "margin-bottom:8px", text: this._t(ai.allow_changes ? "ai_tools_h" : "ai_tools_h_read") }), list,
     ]));
-    // Wo ausgewählt? + Anleitung
+    // So kommt die KI an HA Percyta: MCP-Server (außerhalb) und Gesprächsagent (Assist)
     const sel = st.ai_selected_in || [];
-    wrap.appendChild(this._el("div", { class: "fd-card set-card" }, [
-      this._el("h3", { class: "set-h", text: this._t("ai_h_where") }),
-      sel.length ? this._el("div", { class: "ok-line", text: this._ti("ai_selected", { l: sel.join(", ") }) })
-        : this._el("div", { class: "muted small", text: this._t("ai_not_selected") }),
-      this._el("ol", { class: "set-steps" }, ["ai_step1", "ai_step2", "ai_step3"].map((k) => this._el("li", { text: this._t(k) }))),
+    const mcp = st.ai_mcp || { installed: false };
+    const mcpNodes = [
+      this._el("div", { class: "set-sub", text: "🔌 " + this._t("ai_mcp_t") }),
+      this._el("div", { class: "muted small set-p", text: this._t("ai_mcp_h") }),
+    ];
+    if (!mcp.installed) mcpNodes.push(this._el("div", { class: "muted small set-p", text: "⚠️ " + this._t("ai_mcp_none") }));
+    else if (!mcp.loaded) mcpNodes.push(this._el("div", { class: "muted small set-p", text: "⚠️ " + this._t("ai_mcp_off") }));
+    else mcpNodes.push(this._el("div", { class: (mcp.all || mcp.selected ? "ok-line" : "muted small") + " set-p",
+      text: (mcp.all || mcp.selected ? "✓ " : "ℹ️ ") + this._t(mcp.all ? "ai_mcp_all" : mcp.selected ? "ai_mcp_sel" : "ai_mcp_not") }));
+    if (mcp.installed && mcp.read_only && (mcp.all || mcp.selected)) mcpNodes.push(this._el("div", { class: "muted small set-p", text: "ℹ️ " + this._t("ai_mcp_ro") }));
+    if (mcp.own_url) {
+      const url = `${window.location.origin}/api/mcp/${mcp.api_id || "ha_percyta"}`;
+      const copy = this._el("button", { class: "vb-btn small", text: this._t("ai_mcp_copy"), attrs: { type: "button" } });
+      copy.addEventListener("click", async () => {
+        try { await navigator.clipboard.writeText(url); copy.textContent = this._t("ai_mcp_copied"); } catch (e) { copy.textContent = "⚠️"; }
+        setTimeout(() => { copy.textContent = this._t("ai_mcp_copy"); }, 2000);
+      });
+      mcpNodes.push(this._el("div", { class: "small set-p", text: this._t("ai_mcp_own") }),
+        this._el("div", { class: "set-url" }, [this._el("code", { class: "mono", text: url }), copy]),
+        this._el("div", { class: "muted small set-p", text: this._t("ai_mcp_own_h") }));
+    }
+    mcpNodes.push(this._el("div", { class: "lb-acts set-p" }, [
+      mcp.installed ? this._linkBtn(this._t("ai_mcp_open") + " ↗", "/config/integrations/integration/mcp_server", "vb-btn small")
+        : this._linkBtn(this._t("ai_mcp_setup") + " ↗", "/config/integrations/dashboard/add?domain=mcp_server", "vb-btn small"),
+      this._linkBtn(this._t("ai_mcp_docs") + " ↗", "https://www.home-assistant.io/integrations/mcp_server/", "vb-btn small"),
     ]));
+    const convNodes = [
+      this._el("div", { class: "set-sub", text: "💬 " + this._t("ai_conv_t") }),
+      this._el("div", { class: "muted small set-p", text: this._t("ai_conv_h") }),
+      this._el("ol", { class: "set-steps" }, ["ai_conv_s1", "ai_conv_s2", "ai_conv_s3"].map((k) => this._el("li", { text: this._t(k) }))),
+      this._el("div", { class: "dlg-warn", text: this._t("ai_conv_warn") }),
+      sel.length ? this._el("div", { class: "ok-line set-p", text: "✓ " + this._ti("ai_selected", { l: sel.join(", ") }) })
+        : this._el("div", { class: "muted small set-p", text: this._t("ai_not_selected") }),
+      this._el("div", { class: "lb-acts set-p" }, [this._linkBtn(this._t("ai_conv_open") + " ↗", "/config/integrations/dashboard", "vb-btn small")]),
+    ];
+    const tryNodes = [
+      this._el("div", { class: "set-sub", text: "✨ " + this._t("ai_try_t") }),
+      this._el("div", { class: "small set-p", text: this._t("ai_try") }),
+    ];
+    if (!ai.enabled) tryNodes.push(this._el("div", { class: "dlg-warn", text: this._t("ai_try_off") }));
+    else if (!ai.allow_changes) tryNodes.push(this._el("div", { class: "muted small set-p", text: "ℹ️ " + this._t("ai_try_read") }));
+    wrap.appendChild(this._el("div", { class: "fd-card set-card" }, [
+      this._el("h3", { class: "set-h", text: this._t("ai_h_use") }),
+      this._el("div", { class: "muted small set-p", text: this._t("ai_use_intro") }),
+    ].concat(mcpNodes, convNodes, tryNodes)));
     // Fest eingebaut
     wrap.appendChild(this._el("div", { class: "fd-card set-card" }, [
       this._el("h3", { class: "set-h", text: this._t("ai_h_rules") }),
