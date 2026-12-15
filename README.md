@@ -644,7 +644,7 @@ your assistant (OpenAI, Anthropic, Google, Ollama …) under *Control Home Assis
 Protocol Server** integration for desktop apps such as ChatGPT Then you can ask things like *“What needs care in my
 home?”*, *“Where is light.kitchen used?”* or *“Which integrations have high-risk access?”*.
 
-You decide in **care center › Settings › AI access**:
+You decide in **care center › ⚙️ (top right) › AI access**:
 - **Off by default.** Without your permission the AI gets no tools at all.
 - **Read only** is the default. **Allow changes** additionally enables: start a scan, set finding status, reload an
   integration, disable entities, clear the TTS cache.
@@ -656,7 +656,7 @@ every call (and every refused attempt) is logged.
 
 ### 🧪 Checks & exceptions (v1.3.0)
 
-**Care center › Settings › Checks & exceptions**: switch off checks you do not care about, and exclude **floors**, **areas**
+**Care center › ⚙️ (top right) › Checks & exceptions**: switch off checks you do not care about, and exclude **floors**, **areas**
 or **single objects** (entities, automations, devices, dashboards) – e.g. the Christmas lights. Entities that belong
 to an area only through their device are excluded too; a floor covers all of its areas – no labels needed. Anything switched off
 does not count towards the maintenance need and does not show up as a finding; its findings are not reported as

@@ -642,7 +642,7 @@ Integration **Model Context Protocol Server** für Desktop-Apps wie ChatGPT Dann
 *„Was muss ich in meinem Home Assistant pflegen?“*, *„Wo wird light.kueche verwendet?“* oder *„Welche Integrationen
 haben riskante Zugriffe?“*.
 
-Du entscheidest im **Pflege-Center › Einstellungen › KI-Zugriff**:
+Du entscheidest im **Pflege-Center › ⚙️ (oben rechts) › KI-Zugriff**:
 - **Standardmäßig aus.** Ohne deine Freigabe bekommt die KI keine Werkzeuge.
 - **Nur lesen** ist Standard. **Änderungen erlauben** schaltet zusätzlich frei: Scan starten, Befund-Status setzen,
   Integration neu laden, Entitäten deaktivieren, TTS-Cache leeren.
@@ -654,7 +654,7 @@ KI nicht. Jeder Aufruf (auch jeder abgewiesene Versuch) steht im Protokoll.
 
 ### 🧪 Prüfungen & Ausnahmen (v1.3.0)
 
-**Pflege-Center › Einstellungen › Prüfungen & Ausnahmen**: Schalte Prüfungen ab, die dich nicht interessieren – und nimm
+**Pflege-Center › ⚙️ (oben rechts) › Prüfungen & Ausnahmen**: Schalte Prüfungen ab, die dich nicht interessieren – und nimm
 **Etagen**, **Bereiche** oder **einzelne Objekte** (Entitäten, Automationen, Geräte, Dashboards) aus – z. B. die
 Weihnachtsbeleuchtung. Entitäten, die nur über ihr Gerät in einem Bereich stecken, sind mit ausgenommen; eine Etage
 umfasst alle ihre Bereiche – ganz ohne Labels. Ausgeschaltetes zählt nicht zum Pflegebedarf und erscheint nicht als Befund; seine Befunde gelten

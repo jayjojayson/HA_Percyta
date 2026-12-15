@@ -1005,7 +1005,7 @@ const XSTR = {
     lb_intro: "Manches ist absichtlich so: ein Drucker, der meist aus ist, die Weihnachtsbeleuchtung, ein Gerät in der Schublade, eine Wasser-Warnung, die nie auslösen soll. Damit solche Dinge nicht als Befund erscheinen, markierst du sie in Home Assistant mit einem Label. HA Percyta lässt dann alles mit diesem Label bei der Bewertung aus.",
     lb_s1: "Label anlegen: Einstellungen › Bereiche, Labels & Zonen › Labels › „Label erstellen“ – z. B. „Percyta ignorieren“ oder „Saisonal“.",
     lb_s2: "Label vergeben: am Gerät, an der Entität, am Bereich, an der Automation oder am Skript (jeweils in deren Einstellungen). Ein Label am Gerät gilt für alle seine Entitäten, ein Label am Bereich für alles in diesem Raum.",
-    lb_s3: "Unten das Label ankreuzen und „Speichern & neu scannen“ wählen. Das ist dieselbe Einstellung wie in den Optionen der Integration und unter Einstellungen › „Prüfungen & Ausnahmen“.",
+    lb_s3: "Unten das Label ankreuzen und „Speichern & neu scannen“ wählen. Das ist dieselbe Einstellung wie in den Optionen der Integration und im Pflege-Center unter ⚙️ › „Prüfungen & Ausnahmen“.",
     lb_s4: "Nach dem Scan fehlen die Befunde dafür; über der Liste steht „Nicht bewertet: …“. Label wieder abwählen → alles wird wieder bewertet.",
     lb_note: "Das Label ändert in Home Assistant nichts – es ist nur eine Markierung. Deaktivierte Integrationen, Geräte und Entitäten bewertet HA Percyta ohnehin nicht.",
     lb_pick: "Diese Labels nicht bewerten:",
@@ -1491,7 +1491,7 @@ const XSTR = {
     lb_intro: "Some things are intended: a printer that is usually off, the Christmas lights, a device in the drawer, a water alarm that should never fire. So they don't show up as findings, mark them in Home Assistant with a label. HA Percyta then leaves out everything with this label when rating.",
     lb_s1: "Create a label: Settings › Areas, labels & zones › Labels › “Create label” – e.g. “Percyta ignore” or “Seasonal”.",
     lb_s2: "Assign the label: to the device, entity, area, automation or script (in their settings). A label on a device applies to all its entities, a label on an area to everything in that room.",
-    lb_s3: "Tick the label below and choose “Save & rescan”. This is the same setting as in the integration options and under Settings › “Checks & exceptions”.",
+    lb_s3: "Tick the label below and choose “Save & rescan”. This is the same setting as in the integration options and in the care center under ⚙️ › “Checks & exceptions”.",
     lb_s4: "After the scan the findings for it are gone; above the list it says “Not rated: …”. Untick the label → everything is rated again.",
     lb_note: "The label changes nothing in Home Assistant – it is only a marker. Disabled integrations, devices and entities are never rated by HA Percyta anyway.",
     lb_pick: "Don't rate these labels:",
@@ -1630,7 +1630,7 @@ Object.assign(STR.en, XSTR.en);
 const V13 = {
   de: {
     cc_top: "Das bringt am meisten", cc_top_h: "Der Bereich, der deinen Pflegebedarf gerade am stärksten erhöht.", cc_top_pts: "−{p} %", cc_top_go: "Hinschauen",
-    cc_h_settings: "⚙️ Einstellungen",
+    cc_h_settings: "⚙️ Einstellungen", cc_cog_t: "Einstellungen des Pflege-Centers",
     ai_title: "KI-Zugriff", ck_title: "Prüfungen & Ausnahmen",
     ai_state_load: "…", ai_state_unsupported: "Braucht Home Assistant 2026.11 oder neuer.", ai_state_off: "Aus – keine KI hat Zugriff.",
     ai_state_read: "An – nur lesen.", ai_state_changes: "An – Änderungen erlaubt.",
@@ -1694,7 +1694,7 @@ const V13 = {
   },
   en: {
     cc_top: "Biggest gain", cc_top_h: "The area that raises your maintenance need the most right now.", cc_top_pts: "−{p} %", cc_top_go: "Take a look",
-    cc_h_settings: "⚙️ Settings",
+    cc_h_settings: "⚙️ Settings", cc_cog_t: "Care center settings",
     ai_title: "AI access", ck_title: "Checks & exceptions",
     ai_state_load: "…", ai_state_unsupported: "Needs Home Assistant 2026.11 or newer.", ai_state_off: "Off – no AI has access.",
     ai_state_read: "On – read only.", ai_state_changes: "On – changes allowed.",
@@ -3369,6 +3369,26 @@ class HaPercytaPanel extends HTMLElement {
       .er-trace summary { cursor:pointer; font-size:13px; margin:8px 0 4px; }
       .cc-block { margin-bottom:16px; }
       .cc-block .cc-grid { padding:0; }
+      .cc-hero-wrap { position:relative; }
+      .care-page .cc-hero > .fd-hero-main > .fd-title { padding-right:44px; }
+      @media (max-width:600px) { .care-page .cc-hero { flex-wrap:wrap; row-gap:14px; } .care-page .cc-hero > .fd-hero-main { flex-basis:100%; order:-1; } }
+      @media (min-width:981px) { .care-page .cc-hero { padding-right:64px; } .care-page .cc-hero > .fd-hero-main > .fd-title { padding-right:0; } }
+      .cc-cog { position:absolute; top:12px; right:12px; z-index:2; width:40px; height:40px; border-radius:50%; display:inline-flex;
+        align-items:center; justify-content:center; cursor:pointer; color:var(--secondary-text-color); font-size:19px; line-height:1;
+        background:var(--secondary-background-color,#2b2b2b); border:1px solid var(--divider-color); --mdc-icon-size:22px;
+        transition:color .15s, border-color .15s, transform .3s; }
+      .cc-cog:hover, .cc-cog.open { color:var(--primary-color); border-color:var(--primary-color); }
+      .cc-cog.open { transform:rotate(45deg); }
+      .cc-cog:focus-visible { outline:2px solid var(--primary-color); outline-offset:2px; }
+      .cc-cog-menu { position:absolute; top:58px; right:12px; z-index:5; width:min(340px, calc(100% - 24px)); padding:8px;
+        display:flex; flex-direction:column; gap:4px; border-radius:14px; border:1px solid var(--divider-color);
+        background:var(--card-background-color,#1c1c1c); box-shadow:0 10px 28px rgba(0,0,0,.35); }
+      .cc-cog-menu[hidden] { display:none; }
+      .cc-cog-h { padding:4px 8px 6px; }
+      .cc-cog-item { display:flex; gap:12px; align-items:center; text-align:left; cursor:pointer; padding:10px; border-radius:10px;
+        border:0; background:none; color:var(--primary-text-color); font:inherit; }
+      .cc-cog-item:hover, .cc-cog-item:focus-visible { background:color-mix(in srgb, var(--primary-color) 12%, transparent); outline:none; }
+      .cc-cog-item .cc-tool-ib { width:38px; height:38px; border-radius:11px; --mdc-icon-size:21px; flex:none; }
       .cc-tools { display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:10px; }
       .cc-tool { display:flex; gap:12px; align-items:flex-start; text-align:left; cursor:pointer; padding:12px 14px; border-radius:12px;
         border:1px solid var(--divider-color); background:var(--secondary-background-color,#2b2b2b); color:var(--primary-text-color); }
@@ -8760,7 +8780,50 @@ class HaPercytaPanel extends HTMLElement {
       ]),
       why.btn,
     ]);
-    wrap.appendChild(hero);
+    // v1.3.0: Einstellungen (KI-Zugriff, Prüfungen & Ausnahmen) über das Zahnrad oben rechts
+    const cogIco = this._icon("mdi:cog-outline", "⚙️");
+    cogIco.classList.remove("sec-ico");
+    const cog = this._el("button", { class: "cc-cog", attrs: { type: "button", title: this._t("cc_cog_t"), "aria-label": this._t("cc_cog_t"),
+      "aria-haspopup": "menu", "aria-expanded": "false" } }, [cogIco]);
+    const cogItem = (mdi, emoji, title, desc, page) => {
+      const b = this._el("button", { class: "cc-cog-item", attrs: { type: "button", role: "menuitem" } }, [
+        this._ib(mdi, emoji, "cc-tool-ib"),
+        this._el("span", { class: "cc-tool-txt" }, [this._el("b", { text: title }), this._el("span", { class: "muted", text: desc })]),
+      ]);
+      b.addEventListener("click", () => { closeCog(); this._openSubPage(page); });
+      return b;
+    };
+    const menu = this._el("div", { class: "cc-cog-menu", attrs: { role: "menu", "aria-label": this._t("cc_cog_t") } }, [
+      this._el("div", { class: "cc-cog-h muted small", text: this._t("cc_cog_t") }),
+      cogItem(TOOL_MDI["🤖"] || "mdi:robot-outline", "🤖", this._t("ai_title"), this._aiStateText(), "ai"),
+      cogItem(TOOL_MDI["🧪"] || "mdi:clipboard-check-outline", "🧪", this._t("ck_title"), this._checksStateText(), "checks"),
+    ]);
+    menu.hidden = true;
+    let outside = null;
+    const closeCog = () => {
+      menu.hidden = true;
+      cog.setAttribute("aria-expanded", "false");
+      cog.classList.remove("open");
+      if (outside) { window.removeEventListener("pointerdown", outside, true); window.removeEventListener("keydown", outside, true); outside = null; }
+    };
+    cog.addEventListener("click", () => {
+      if (!menu.hidden) { closeCog(); return; }
+      menu.hidden = false;
+      cog.setAttribute("aria-expanded", "true");
+      cog.classList.add("open");
+      outside = (e) => {
+        if (e.type === "keydown") { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeCog(); cog.focus(); } return; }
+        const path = e.composedPath ? e.composedPath() : [];
+        if (!path.includes(menu) && !path.includes(cog)) closeCog();
+      };
+      window.addEventListener("pointerdown", outside, true);
+      window.addEventListener("keydown", outside, true);
+      const first = menu.querySelector(".cc-cog-item");
+      if (first) first.focus();
+    });
+    hero.appendChild(cog);
+    wrap.appendChild(this._el("div", { class: "cc-hero-wrap" }, [hero, menu]));
+    if (!this._settings) this._loadSettings().then((r) => { if (r && this._page === "care") this._render(); });
     wrap.appendChild(why.panel);
     why.panel.classList.add("fd-card");
     if (this._job && this._job.status === "running") {
@@ -8815,13 +8878,6 @@ class HaPercytaPanel extends HTMLElement {
       tool("🔊", this._t("tts_btn_title"), this._ttsBytes(d) != null ? this._ti("ct_tts", { s: this._fmtBytes(this._ttsBytes(d)) }) : this._t("ct_tts_na"),
         () => this._ttsClearDialog(this._ttsBytes(d))),
     ]);
-    // v1.3.0: Einstellungen (KI-Zugriff, Prüfungen & Ausnahmen)
-    const setTools = this._el("div", { class: "cc-tools" }, [
-      tool("🤖", this._t("ai_title"), this._aiStateText(), () => this._openSubPage("ai")),
-      tool("🧪", this._t("ck_title"), this._checksStateText(), () => this._openSubPage("checks")),
-    ]);
-    wrap.appendChild(sec(this._t("cc_h_settings"), setTools, null, "mdi:cog-outline"));
-    if (!this._settings) this._loadSettings().then((r) => { if (r && this._page === "care") this._render(); });
     wrap.appendChild(sec(this._t("cc_h_tools"), this._el("div", {}, [
       this._el("div", { class: "db-calm", text: this._t("db_calm") }), tools,
     ]), null, "mdi:toolbox-outline"));
