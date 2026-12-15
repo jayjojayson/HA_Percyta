@@ -8,7 +8,7 @@
 
 <p align="center">
   <a href="https://hacs.xyz"><img src="https://img.shields.io/badge/HACS-custom-orange.svg" alt="HACS"></a>
-  <a href="https://github.com/jayjojayson/HA_Percyta/releases"><img src="https://img.shields.io/badge/version-1.2.9-blue.svg" alt="Version"></a>
+  <a href="https://github.com/jayjojayson/HA_Percyta/releases"><img src="https://img.shields.io/badge/version-1.3.0-blue.svg" alt="Version"></a>
   <a href="https://github.com/jayjojayson/HA_Percyta/actions/workflows/validate.yml"><img src="https://github.com/jayjojayson/HA_Percyta/actions/workflows/validate.yml/badge.svg" alt="Validate"></a>
   <a href="https://github.com/jayjojayson/HA_Percyta/releases"><img src="https://img.shields.io/github/downloads/jayjojayson/HA_Percyta/total.svg" alt="Downloads"></a>
   <a href="https://github.com/jayjojayson/HA_Percyta/blob/main/LICENSE"><img src="https://img.shields.io/github/license/jayjojayson/HA_Percyta.svg" alt="License"></a>
@@ -287,7 +287,7 @@ Die Optionen lassen sich jederzeit über **Konfigurieren** an der Integration ä
   - **Labels:** Die Reports-Box erklärt es Schritt für Schritt unter **„🏷️ Gewollte Ausnahmen mit Labels“**: Label in
     HA anlegen (z. B. *Saisonal*), an Gerät, Entität, Bereich, Automation oder Skript vergeben, dort ankreuzen und
     **„Speichern & neu scannen“** wählen (dieselbe Einstellung wie *„Labels, deren Objekte nicht bewertet werden“* in
-    den Optionen). Entitäten, Geräte, Bereiche, Automationen und Skripte mit so einem Label erzeugen keine Befunde (ein
+    den Optionen und die Box **Labels** unter *Prüfungen & Ausnahmen*). Entitäten, Geräte, Bereiche, Automationen und Skripte mit so einem Label erzeugen keine Befunde (ein
     Label am Gerät oder Bereich genügt). Die Reports-Box nennt, wie viele Objekte nicht bewertet wurden. Der
     Label-Filter listet alle HA-Labels mit der Zahl ihrer Befunde.
   - **Schutz-Automationen** (Auslöser an einem Wasser-, Rauch-, Gas-, CO-, Sicherheits-, Problem-, Sabotage-,
@@ -611,6 +611,70 @@ Dashboard-Ressource. Eingerichtete Integrationen lassen sich hier nicht entferne
 neu starten, nach einer Card das Browser-Fenster neu laden. Über HACS kannst du alles jederzeit wieder installieren.
 Marketplace, HACS und HA Percyta selbst werden nie angeboten. Jede Deinstallation landet im Protokoll.
 
+### 📊 Dashboard-Card & Badge (v1.3.0)
+
+Das Pflege-Center auf deinem Dashboard: **HA Percyta Pflege-Center** (`custom:ha-percyta-card`) und das Badge
+**HA Percyta Pflegebedarf** (`custom:ha-percyta-badge`) stehen in der Kartenauswahl – ohne Ressource, nichts zu installieren.
+
+- Ring mit Pflegebedarf, Stufe, offene Aufgaben, Fortschritt und **Das bringt am meisten**.
+- Kacheln mit offenen Aufgaben (oder allen Bereichen) – ein Tipp öffnet die passende Stelle in HA Percyta.
+- Optionen im visuellen Editor: Titel, Kacheln (offene Aufgaben / alle / keine), „Das bringt am meisten“,
+  **nur einblenden, wenn es etwas zu tun gibt**, kompakt.
+- Benutzer ohne Admin-Rechte sehen Wert und Stufe (das Panel selbst ist nur für Admins).
+
+```yaml
+type: custom:ha-percyta-card
+tiles: open        # open | all | none
+show_top: true
+hide_when_clean: false
+compact: false
+```
+
+Dazu gibt es den neuen Sensor **HA Percyta Pflegebedarf** (in %, mit Stufe und offenen Aufgaben als Attribute) – z. B.
+für Automationen. Der Pflegebedarf wird jetzt in Home Assistant selbst berechnet. Dadurch wird der Verlauf bei jedem
+Scan festgehalten, auch ohne geöffnetes Panel.
+
+### 🤖 KI-Zugriff (v1.3.0)
+
+HA Percyta bietet eine eigene Schnittstelle für KI-Assistenten (ab Home Assistant 2026.11). Wähle **HA Percyta** in
+deinem Assistenten (OpenAI, Anthropic, Google, Ollama …) unter *Steuerung von Home Assistant* aus oder in der
+Integration **Model Context Protocol Server** für Desktop-Apps wie ChatGPT Dann kannst du z. B. fragen:
+*„Was muss ich in meinem Home Assistant pflegen?“*, *„Wo wird light.kueche verwendet?“* oder *„Welche Integrationen
+haben riskante Zugriffe?“*.
+
+Du entscheidest im **Pflege-Center › Einstellungen › KI-Zugriff**:
+- **Standardmäßig aus.** Ohne deine Freigabe bekommt die KI keine Werkzeuge.
+- **Nur lesen** ist Standard. **Änderungen erlauben** schaltet zusätzlich frei: Scan starten, Befund-Status setzen,
+  Integration neu laden, Entitäten deaktivieren, TTS-Cache leeren.
+- Jedes Werkzeug hat einen eigenen Schalter – das wirkt auch mitten im Gespräch.
+
+Immer so, egal was eingestellt ist: Secrets, API-Keys, Token-Werte und IP-Adressen gibt HA Percyta nie an eine KI
+(nur Anzahlen). Nur angemeldete Admins, nie Sprachassistenten ohne Benutzer. Löschen oder Entfernen gibt es über die
+KI nicht. Jeder Aufruf (auch jeder abgewiesene Versuch) steht im Protokoll.
+
+### 🧪 Prüfungen & Ausnahmen (v1.3.0)
+
+**Pflege-Center › Einstellungen › Prüfungen & Ausnahmen**: Schalte Prüfungen ab, die dich nicht interessieren – und nimm
+**Etagen**, **Bereiche** oder **einzelne Objekte** (Entitäten, Automationen, Geräte, Dashboards) aus – z. B. die
+Weihnachtsbeleuchtung. Entitäten, die nur über ihr Gerät in einem Bereich stecken, sind mit ausgenommen; eine Etage
+umfasst alle ihre Bereiche – ganz ohne Labels. Ausgeschaltetes zählt nicht zum Pflegebedarf und erscheint nicht als Befund; seine Befunde gelten
+nicht als „behoben“. Wirkt ab dem nächsten Scan.
+
+Die Box **Labels** auf derselben Seite zeigt alle Labels aus Home Assistant – markiere die, deren Objekte nicht bewertet
+werden sollen. Das ist dieselbe Einstellung wie die Label-Box unter Reports und in den Optionen der Integration; beim
+Speichern startet ein neuer Scan. So stellst du alles auf einer Seite ein.
+
+### 🆕 Neue Prüfungen (v1.3.0)
+
+- **Öffentliche Dateien in www** – alles in `/config/www` ist ohne Anmeldung unter `/local/…` abrufbar. Heikle
+  Dateitypen (Konfiguration, Daten, Logs, Dokumente, Schlüssel) werden markiert, Dateien, auf die nichts verweist,
+  bekommen einen Hinweis. Der Marketplace-Ordner und Ordner von Karten/Themes bleiben außen vor.
+- **Batterien fast leer** (unter 20 %).
+- **Dashboards:** Icons, die das Frontend nicht hat, Themes, die es nicht gibt, Links auf Ansichten oder Dashboards, die
+  es nicht gibt, Sichtbarkeits-Regeln für gelöschte Benutzer.
+- **Das bringt am meisten:** Unter dem Ring zeigt das Pflege-Center, welcher Bereich den Wert am stärksten erhöht – mit
+  Button dorthin.
+
 > **Erwarteter Log-Eintrag beim Ersetzen:** Der Recorder schreibt *„Cannot migrate history for
 > entity_id … because the new entity_id is already in use“*. Das ist gewollt – genau dadurch schreibt
 > die neue Entität im bestehenden Verlauf der alten ID weiter.
@@ -631,7 +695,7 @@ Siehe [CHANGELOG_de.md](CHANGELOG_de.md) (English: [CHANGELOG.md](CHANGELOG.md))
 
 Scans **lesen** ausschließlich – sie verändern nichts an deiner Installation. Verändert wird nur
 etwas über die Aktions-Buttons (Datenbank-Werkzeuge, verwaiste Entitäten, Tokens widerrufen,
-Automationen ein/aus, ESPHome-Build-Umgebung, TTS-Cache, Deinstallieren per Marketplace/HACS) und nur, wenn du sie selbst startest (mit Bestätigung und, wo nötig, Sicherung). Gespeichert werden eigene Daten (Risiko-Overrides, Befund-Status und -Verlauf,
+Automationen ein/aus, ESPHome-Build-Umgebung, TTS-Cache, Deinstallieren per Marketplace/HACS – und nur mit deiner Freigabe – KI-Werkzeuge) und nur, wenn du sie selbst startest (mit Bestätigung und, wo nötig, Sicherung). Gespeichert werden eigene Daten (Risiko-Overrides, Befund-Status und -Verlauf,
 „Zuletzt behoben“, Vergleichsstand für „Neu seit letztem Scan“, Protokoll).
 Reports werden lokal im gewählten Ausgabeverzeichnis gespeichert.
 

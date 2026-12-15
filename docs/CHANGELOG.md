@@ -3,6 +3,28 @@
 All notable changes to **HA Percyta**. German version: [CHANGELOG_de.md](CHANGELOG_de.md).
 Older versions: see the [GitHub releases](https://github.com/jayjojayson/HA_Percyta/releases).
 
+## v1.3.0
+
+### ✨ New
+- **Dashboard card & badge:** *HA Percyta care center* (`custom:ha-percyta-card`) and *HA Percyta maintenance need* (`custom:ha-percyta-badge`) appear in the card picker without a resource. Ring, level, open tasks, progress, “biggest gain” and tiles – a tap opens the matching place in HA Percyta. Options: title, tiles (open/all/none), biggest gain, only show when there is something to do, compact. Users who are not administrators see the value and the level.
+- **AI access:** HA Percyta registers its own API for AI assistants and Home Assistant's MCP server (Home Assistant 2026.11+). Off by default; read only by default; changes (start scan, finding status, reload integration, disable entities, clear TTS cache) only with “Allow changes”; every tool can be switched off. Never secrets, API keys, token values or IP addresses; administrators only; no deleting; every call and every refused attempt is logged. New page *care center › Settings › AI access* – it also shows where HA Percyta is selected.
+- **Checks & exceptions:** switch off single checks and exclude floors, areas or single objects (entities, automations, devices, dashboards) – no labels needed; entities that belong to an area only through their device are excluded too ([#1](https://github.com/jayjojayson/HA_Percyta/issues/1)). Excluded findings do not count and are not reported as “resolved”. The labels to ignore can be set on the same page as well (box **Labels**, same setting as in Reports and in the options) – so everything is in one place.
+- **New checks:** public files in `/config/www` (sensitive file types and files nothing uses), batteries almost empty, dashboards with icons/themes that do not exist, links to missing views/dashboards and visibility rules for removed users.
+- **Biggest gain:** the care center (and its preview on the main page) shows which area raises the maintenance need the most, with a button to it.
+- **Sensor “HA Percyta Pflegebedarf”** (maintenance need in %, attributes: level, open tasks, progress, biggest gain).
+
+### 🐞 Fixes
+- **Unused blueprints:** all blueprints were reported as unused ([#5](https://github.com/jayjojayson/HA_Percyta/issues/5)). For automations and scripts based on a blueprint, Home Assistant stores the filled-in configuration – the reference to the blueprint is kept separately. HA Percyta now reads it exactly like Home Assistant (“in use” under Settings › Blueprints): automations that are turned off or cannot be loaded count as users too, template blueprints are checked against template entities, and blueprint types HA Percyta cannot check are no longer reported. The check “trigger ID does not exist” now skips blueprint automations again (their inside cannot be edited).
+
+### 🔧 Improvements
+- The maintenance need is now calculated in Home Assistant (same formula as the panel); the trend is recorded with every scan, also without opening the panel.
+- **Faster Marketplace check:** card files are only opened when the card name does not already match a used card type, with a quick text check first; unchanged files are remembered until the next restart. (Announced for 1.2.9, but it only made it into 1.3.0.)
+- Jump addresses for the panel: `/ha_percyta_report#care`, `#care:<tile>`, `#report:<box>`, `#ai`, `#checks`.
+
+### ⚠️ Notes
+- **Restart Home Assistant after updating** and reload the browser window.
+- The AI connection needs Home Assistant 2026.11 or newer; everything else works as before on older versions.
+
 ## v1.2.9
 
 ### 🎨 Design
@@ -34,7 +56,7 @@ A fresher, more modern look – the colour of a tile or line now tells you its s
 ### 🐞 Fixes
 - The text *Data is being refreshed …* in the header was hard to read on a blue header bar – it now uses the header's text colour.
 - **First scan after startup sooner:** the first scan now runs in the background about 60 seconds after Home Assistant has started (was 2 minutes) – still only once Home Assistant has fully started, and earlier as soon as you open HA Percyta. Home Assistant's own startup does not get slower.
-- **Faster scan:** apps are now queried in parallel instead of one after another (saves a lot of time with many apps). The Marketplace card check only opens files when needed and remembers unchanged files until the next scan.
+- **Faster scan:** apps are now queried in parallel instead of one after another (saves a lot of time with many apps).
 
 ### ⚠️ Notes
 - **Restart Home Assistant after updating** and reload the browser window.

@@ -95,7 +95,17 @@ TYPE_SOURCES = {
     "empty_floors": "areas",
     "unused_labels": "areas",
     "unused_blueprints": "blueprints",
+    # v1.3.0
+    "public_www_files": "www",
+    "low_batteries": "batteries",
+    "dashboard_icons": "dashboard_extra",
+    "dashboard_themes": "dashboard_extra",
+    "dashboard_navigation": "dashboard_extra",
+    "removed_users": "dashboard_extra",
 }
+BLUEPRINT_DOMAINS = ("automation", "script", "template")
+BATTERY_LOW = 20  # % – darunter gilt eine Batterie als fast leer
+BATTERY_CRITICAL = 10
 
 
 # Automationen, die bewusst selten oder nie auslösen (Wasser, Rauch, Alarm …):
@@ -133,7 +143,7 @@ class _Ctx:
             except Exception:  # noqa: BLE001
                 self.label_reg = None
         self.ignore = {str(x) for x in (ignore_labels or []) if x}
-        self.suppressed: dict[str, int] = {"label": 0, "safety": 0}
+        self.suppressed: dict[str, int] = {"label": 0, "safety": 0, "exceptions": 0}
         self.hidden: set[str] = set()  # Objekte, die wegen eines Labels nicht bewertet wurden
         self._ent: dict[str, tuple[str | None, frozenset[str]]] = {}
         self._dev: dict[str, tuple[str | None, frozenset[str]]] = {}
@@ -372,6 +382,26 @@ def _config_objects(hass: HomeAssistant):
             yield from ((kind, ent) for ent in list(entities))
         except TypeError:
             continue
+
+
+def _blueprint_path(entity: Any) -> str | None:
+    """Pfad des Blueprints, auf dem eine Automation bzw. ein Skript basiert.
+
+    Bei Blueprint-Automationen enthält ``raw_config`` schon die eingesetzte Konfiguration (ohne
+    ``use_blueprint``) – der Verweis steht in ``raw_blueprint_inputs``. Home Assistant selbst nutzt dafür
+    ``referenced_blueprint`` (z. B. für „in Verwendung“ unter Einstellungen › Blueprints).
+    """
+    try:
+        path = getattr(entity, "referenced_blueprint", None)
+    except Exception:  # noqa: BLE001
+        path = None
+    if isinstance(path, str) and path:
+        return path
+    for cfg in (getattr(entity, "raw_blueprint_inputs", None), getattr(entity, "raw_config", None)):
+        bp = cfg.get("use_blueprint") if isinstance(cfg, Mapping) else None
+        if isinstance(bp, Mapping) and bp.get("path"):
+            return str(bp["path"])
+    return None
 
 
 def _object_link(kind: str, entity: Any) -> str:
@@ -1006,7 +1036,7 @@ def _automation_findings(
             domain, service = svc.split(".", 1)
             if not hass.services.has_service(domain, service):
                 add("action", svc, "unknown_action", path)
-        if kind == "automation" and "use_blueprint" not in config:
+        if kind == "automation" and "use_blueprint" not in config and not _blueprint_path(entity):
             defined = _trigger_ids(config)
             if defined is not None:
                 used: list[tuple[str, str]] = []
@@ -1478,6 +1508,10 @@ def config_usage(hass: HomeAssistant) -> dict[str, set]:
     """Was Automationen und Skripte verwenden: Bereiche, Etagen, Labels, Blueprints."""
     used: dict[str, set] = {"area": set(), "floor": set(), "label": set(), "blueprint": set()}
     for kind, entity in _config_objects(hass):
+        # Blueprint zuerst – auch für Automationen, deren Konfiguration gerade nicht geladen werden konnte.
+        bp = _blueprint_path(entity)
+        if bp:
+            used["blueprint"].add(f"{kind}:{bp}")
         config = getattr(entity, "raw_config", None)
         if not isinstance(config, Mapping):
             continue
@@ -1485,9 +1519,17 @@ def config_usage(hass: HomeAssistant) -> dict[str, set]:
         _collect_extra_refs(config, "", extra, set())
         for key in ("area", "floor", "label"):
             used[key].update(ref for ref, _ in extra.get(key, []))
-        bp = config.get("use_blueprint")
-        if isinstance(bp, Mapping) and bp.get("path"):
-            used["blueprint"].add(f"{kind}:{bp.get('path')}")
+    # Template-Blueprints nutzen Template-Entitäten (keine Automationen) – wie HA: referenced_blueprint.
+    try:
+        from homeassistant.helpers.entity_platform import async_get_platforms  # noqa: PLC0415
+
+        for platform in async_get_platforms(hass, "template"):
+            for ent in list(getattr(platform, "entities", {}).values()):
+                bp = _blueprint_path(ent)
+                if bp:
+                    used["blueprint"].add(f"template:{bp}")
+    except Exception as err:  # noqa: BLE001
+        _LOGGER.debug("Template-Blueprints nicht auswertbar: %s", err)
     return used
 
 
@@ -1660,6 +1702,162 @@ def _area_findings(hass: HomeAssistant, data: dict[str, Any], ctx: _Ctx) -> list
     return findings
 
 
+def _www_findings(data: dict[str, Any]) -> list[dict[str, Any]] | None:
+    """Öffentliche Dateien in /config/www (ohne Anmeldung unter /local/ abrufbar)."""
+    www = data.get("www_files")
+    if www is None:
+        return None
+    sensitive = www.get("sensitive") or []
+    unused = www.get("unused") or []
+    if not sensitive and not unused:
+        return []
+    items = [{"name": x["path"], "ref": "/local/" + x["path"], "kind": "file", "issue": "public_sensitive", "bytes": x.get("bytes")}
+             for x in sensitive]
+    items += [{"name": x["path"], "ref": "/local/" + x["path"], "kind": "file", "issue": "public_unused", "bytes": x.get("bytes")}
+              for x in unused]
+    return [
+        _finding(
+            "public_www_files", "public_www_files", "security", "medium" if sensitive else "low", 80,
+            "www", "system", params={"count": len(items), "sensitive": len(sensitive), "unused": len(unused)},
+            items=items, details={"files": www.get("files"), "sensitive": len(sensitive), "unused": len(unused)},
+        )
+    ]
+
+
+def _battery_findings(hass: HomeAssistant, ctx: _Ctx) -> list[dict[str, Any]]:
+    """Batteriebetriebene Geräte mit fast leerer Batterie."""
+    items: list[dict[str, Any]] = []
+    lowest = 101.0
+    for st in hass.states.async_all(("sensor", "binary_sensor")):
+        if st.attributes.get("device_class") != "battery" or st.state in ("unavailable", "unknown", ""):
+            continue
+        if ctx.ignored_entity(st.entity_id):
+            continue
+        reg = ctx.ent_reg.async_get(st.entity_id)
+        if reg is not None and reg.disabled_by is not None:
+            continue
+        if st.domain == "binary_sensor":
+            if st.state != "on":
+                continue
+            level = None
+        else:
+            if st.attributes.get("unit_of_measurement") not in ("%", None):
+                continue
+            try:
+                level = float(st.state)
+            except (TypeError, ValueError):
+                continue
+            if level > BATTERY_LOW:
+                continue
+            lowest = min(lowest, level)
+        items.append({"name": _name(st, st.entity_id), "ref": st.entity_id, "kind": "entity", "issue": "battery_low",
+                      "level": None if level is None else round(level)})
+    if not items:
+        return []
+    items.sort(key=lambda i: (i["level"] is not None, i["level"] or 0))
+    return [
+        _finding(
+            "low_batteries", "low_batteries", "storage", "medium" if lowest <= BATTERY_CRITICAL else "low", 90,
+            "batteries", "system", params={"count": len(items), "threshold": BATTERY_LOW},
+            items=items, link="/config/entities", details={"count": len(items)},
+        )
+    ]
+
+
+DASH_EXTRA = (
+    ("icons", "dashboard_icons", "unknown_icon"),
+    ("themes", "dashboard_themes", "unknown_theme"),
+    ("navigation", "dashboard_navigation", "unknown_view"),
+    ("users", "removed_users", "removed_user"),
+)
+
+
+def _dash_extra_findings(data: dict[str, Any]) -> list[dict[str, Any]] | None:
+    """Icons, Themes, Navigation und Benutzer in Dashboards (je Art ein Befund über alle Dashboards)."""
+    extra = data.get("dashboard_checks")
+    if extra is None:
+        return None
+    findings = []
+    for key, ftype, issue in DASH_EXTRA:
+        rows = extra.get(key) or []
+        if not rows:
+            continue
+        items = [{"name": r["value"], "ref": r["value"], "kind": "dashboard_value", "issue": issue,
+                  "paths": [p for p in [r.get("title"), r.get("where")] if p], "link": "/" + str(r.get("dashboard") or "lovelace")}
+                 for r in rows]
+        findings.append(
+            _finding(ftype, ftype, "config", "low", 85, ftype, "system",
+                     params={"count": len(items), "dashboards": len({r.get("dashboard") for r in rows})},
+                     items=items, details={"count": len(items)})
+        )
+    return findings
+
+
+def _apply_checks(ctx: _Ctx, findings: list[dict[str, Any]], checks: Mapping[str, Any] | None) -> list[dict[str, Any]]:
+    """Abgeschaltete Prüfungen weglassen, Ausnahmen (Bereiche, Objekte) herausnehmen."""
+    if not checks:
+        return findings
+    off = set(checks.get("types_off") or [])
+    areas = set(checks.get("except_areas") or [])
+    floors = set(checks.get("except_floors") or [])
+    refs = set(checks.get("except_refs") or [])
+    if not (off or areas or floors or refs):
+        return findings
+    # Etagen → alle Bereiche dieser Etagen (Zuordnung aus der Bereichs-Registry von Home Assistant).
+    if floors and ctx.area_reg is not None:
+        try:
+            for area in _registry_list(ctx.area_reg, "async_list_areas", "areas"):
+                if getattr(area, "floor_id", None) in floors:
+                    areas.add(str(getattr(area, "id", None) or getattr(area, "area_id", "")))
+        except Exception as err:  # noqa: BLE001
+            _LOGGER.debug("Etagen nicht auswertbar: %s", err)
+    out = []
+    removed = 0
+    gone: list[str] = []
+
+    def excepted(kind: str | None, ref: Any) -> bool:
+        if not isinstance(ref, str) or not ref:
+            return False
+        if kind in ("entity", "automation", "script") and ENTITY_RE.match(ref):
+            return ref in refs or (bool(areas) and ctx.entity_meta(ref)[0] in areas)
+        if kind == "device":
+            return ("device:" + ref) in refs or (bool(areas) and ctx.device_meta(ref)[0] in areas)
+        if kind == "area":
+            return ref in areas or ("area:" + ref) in refs
+        if kind == "floor":
+            return ref in floors
+        return False
+
+    for f in findings:
+        if f.get("type") in off:
+            continue
+        sref = f.get("subject_ref")
+        stype = f.get("subject_type")
+        if isinstance(sref, str) and (
+            (stype in ("automation", "script", "entity") and excepted(stype, sref))
+            or (stype == "dashboard" and ("dashboard:" + sref) in refs)
+        ):
+            removed += 1
+            gone.append(f["id"])
+            continue
+        items = f.get("items") or []
+        if items and (areas or floors or refs):
+            kept = [i for i in items if not excepted(i.get("kind"), i.get("ref"))]
+            if len(kept) != len(items):
+                removed += len(items) - len(kept)
+                if not kept:
+                    gone.append(f["id"])
+                    continue
+                f["items"] = kept
+                f["items_total"] = len(kept)
+                if isinstance(f.get("params"), dict) and "count" in f["params"]:
+                    f["params"]["count"] = len(kept)
+        out.append(f)
+    ctx.suppressed["exceptions"] = removed
+    ctx.excepted_ids = gone
+    return out
+
+
 def _blueprint_findings(hass: HomeAssistant, data: dict[str, Any]) -> list[dict[str, Any]] | None:
     blueprints = data.get("blueprints")
     if not isinstance(blueprints, list) or not hass.is_running:
@@ -1667,9 +1865,11 @@ def _blueprint_findings(hass: HomeAssistant, data: dict[str, Any]) -> list[dict[
     if not any(True for _ in _config_objects(hass)):
         return None  # Automationen/Skripte nicht lesbar → keine Aussage möglich
     used = config_usage(hass)["blueprint"]
+    # Nur Arten, deren Nutzung sich prüfen lässt (Automationen, Skripte, Template-Entitäten).
     items = [{"name": b.get("name") or b.get("path"), "ref": f"{b.get('domain')}:{b.get('path')}", "kind": "blueprint",
               "paths": [f"{b.get('domain')}/{b.get('path')}"]}
-             for b in blueprints if f"{b.get('domain')}:{b.get('path')}" not in used]
+             for b in blueprints if b.get("domain") in BLUEPRINT_DOMAINS
+             and f"{b.get('domain')}:{b.get('path')}" not in used]
     if not items:
         return []
     return [_finding("unused_blueprints", "unused_blueprints", "config", "info", 85, "blueprints", "system",
@@ -1726,6 +1926,8 @@ def _apply_meta(ctx: _Ctx, findings: list[dict[str, Any]]) -> dict[str, Any]:
         "label_names": {lab: ctx.label_name(lab) for lab in sorted(label_ids | ctx.ignore | all_labels)},
         "ignore_labels": sorted(ctx.ignore),
         "suppressed": dict(ctx.suppressed),
+        # Ganz durch Ausnahmen weggefallene Befunde (gelten nicht als „behoben“).
+        "excepted_ids": list(getattr(ctx, "excepted_ids", []) or []),
         # Nicht verfügbare und verwaiste Entitäten, die wegen eines Labels nicht bewertet werden (für das Pflege-Center).
         "hidden_unavailable": _hidden_unavailable(ctx),
     }
@@ -1744,7 +1946,7 @@ def _hidden_unavailable(ctx: _Ctx) -> list[str]:
 
 def build_findings(
     hass: HomeAssistant, data: dict[str, Any], *, ignore_labels: Any = None,
-    meta: dict[str, Any] | None = None,
+    meta: dict[str, Any] | None = None, checks: Mapping[str, Any] | None = None,
 ) -> tuple[list[dict[str, Any]], list[str]]:
     """Erzeugt die Befundliste und nennt die Typen, die in diesem Scan auswertbar waren.
 
@@ -1800,6 +2002,13 @@ def build_findings(
     run("energy", _energy_findings, hass, data, ctx)
     run("areas", _area_findings, hass, data, ctx)
     run("blueprints", _blueprint_findings, hass, data)
+    run("www", _www_findings, data)
+    run("batteries", _battery_findings, hass, ctx)
+    run("dashboard_extra", _dash_extra_findings, data)
+    try:
+        findings = _apply_checks(ctx, findings, checks)
+    except Exception as err:  # noqa: BLE001
+        _LOGGER.debug("Prüfungen/Ausnahmen nicht anwendbar: %s", err)
 
     findings.sort(
         key=lambda f: (
@@ -1818,5 +2027,7 @@ def build_findings(
         info = {"suppressed": dict(ctx.suppressed)}
     if meta is not None:
         meta.update(info)
-    evaluated = sorted(t for t, src in TYPE_SOURCES.items() if src in sources_ok)
+    # Abgeschaltete Prüfungen gelten nicht als „ausgewertet“ – sonst würden ihre Befunde als „behoben“ gemeldet.
+    off = set((checks or {}).get("types_off") or [])
+    evaluated = sorted(t for t, src in TYPE_SOURCES.items() if src in sources_ok and t not in off)
     return findings, evaluated

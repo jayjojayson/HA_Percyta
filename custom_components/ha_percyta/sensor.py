@@ -74,7 +74,28 @@ def _gib(value: Any) -> Any:
         return None
 
 
+def _care(data: dict[str, Any]) -> dict[str, Any]:
+    care = data.get("care")
+    return care if isinstance(care, dict) and care.get("ready") else {}
+
+
 SENSORS: tuple[HAPercytaSensorDescription, ...] = (
+    HAPercytaSensorDescription(
+        key="care_need",
+        name="HA Percyta Pflegebedarf",
+        icon="mdi:broom",
+        native_unit_of_measurement=PERCENTAGE,
+        state_class=SensorStateClass.MEASUREMENT,
+        value_fn=lambda d: _care(d).get("score"),
+        attr_fn=lambda d: {
+            "percyta_care": True,
+            "level": _care(d).get("level"),
+            "open_tasks": _care(d).get("todo"),
+            "areas_clean": _care(d).get("done"),
+            "areas_total": _care(d).get("total"),
+            "biggest_gain": ((_care(d).get("top") or {}).get("key")),
+        },
+    ),
     HAPercytaSensorDescription(
         key="risk_total",
         name="HA Percyta Sicherheitsfunde",

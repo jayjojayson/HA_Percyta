@@ -19,7 +19,9 @@ from homeassistant.helpers.start import async_at_started
 
 from .const import CONF_IGNORE_LABELS, DOMAIN, FIRST_SCAN_DELAY, SERVICE_EXPORT, SERVICE_SCAN
 from .coordinator import HAPercytaCoordinator
+from .ai import async_setup_ai
 from .panel_setup import _get_tools, async_remove_frontend, async_setup_frontend
+from .settings import PercytaSettings
 from .report import generate_report
 
 _LOGGER = logging.getLogger(__name__)
@@ -61,7 +63,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     coordinator.options_seen = _options_key(entry.options)
     starting = hass.state is not CoreState.running
 
-    hass.data.setdefault(DOMAIN, {})[entry.entry_id] = coordinator
+    domain_data = hass.data.setdefault(DOMAIN, {})
+    domain_data[entry.entry_id] = coordinator
+    # Einstellungen aus dem Panel (KI-Zugriff, Prüfungen) – geladen im Hintergrund.
+    settings = domain_data.get("_settings")
+    if settings is None:
+        settings = domain_data["_settings"] = PercytaSettings(hass)
+    # KI-Schnittstelle (ab HA 2026.11). Ohne Freigabe im Panel gibt sie keine Werkzeuge heraus.
+    if "_ai_unreg" not in domain_data:
+        domain_data["_ai_unreg"] = async_setup_ai(hass)
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(_async_update_listener))
@@ -70,7 +80,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     async def _prepare() -> None:
         # Panel (inkl. WebSocket-Befehle) und gespeicherte Stände – parallel, im Hintergrund.
-        await asyncio.gather(_async_frontend(hass), coordinator.async_ready())
+        await asyncio.gather(_async_frontend(hass), coordinator.async_ready(), settings.async_load())
         tools = _get_tools(hass)
         if tools is not None:
             await tools.async_ready()
@@ -104,6 +114,9 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if unloaded:
         hass.data[DOMAIN].pop(entry.entry_id, None)
         if not _has_coordinator(hass):
+            unreg = hass.data[DOMAIN].pop("_ai_unreg", None)
+            if callable(unreg):
+                unreg()
             hass.services.async_remove(DOMAIN, SERVICE_SCAN)
             hass.services.async_remove(DOMAIN, SERVICE_EXPORT)
             # Beim Neuladen bleibt das Panel stehen (sonst verschwindet es kurz aus der

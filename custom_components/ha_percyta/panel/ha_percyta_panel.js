@@ -216,7 +216,7 @@ const CARE_MDI = {
 const TOOL_MDI = {
   "🔁": "mdi:swap-horizontal", "✏️": "mdi:rename-outline", "🗑️": "mdi:delete-sweep-outline", "🧹": "mdi:broom",
   "👻": "mdi:ghost-off-outline", "💾": "mdi:content-save-outline", "🗄️": "mdi:database-search-outline", "🧭": "mdi:compass-outline",
-  "🔊": "mdi:account-voice",
+  "🔊": "mdi:account-voice", "🤖": "mdi:robot-outline", "🧪": "mdi:clipboard-check-outline",
 };
 const TYPE_ICON = {
   broken_reference: "🔗", integration_not_loaded: "🔌", unavailable_entities: "📡", orphaned_entities: "👻",
@@ -225,7 +225,20 @@ const TYPE_ICON = {
   disk_high: "🖴", db_hotspot: "🗄️", updates_available: "⬆️",
   dashboard_refs: "🖼️", dashboard_resources: "📦", energy_refs: "⚡", area_sensor_refs: "🌡️",
   empty_areas: "🏠", empty_floors: "🏢", unused_labels: "🏷️", unused_blueprints: "📘",
+  public_www_files: "🌐", low_batteries: "🪫", dashboard_icons: "🖼️", dashboard_themes: "🎨", dashboard_navigation: "🧭", removed_users: "👤",
 };
+// v1.3.0: Prüfungen nach Bereich (Seite „Prüfungen & Ausnahmen“).
+const CHECK_GROUPS = [
+  ["security", ["high_risk_integration", "privileged_app", "stale_token", "backup_old", "backup_missing", "public_www_files"]],
+  ["integrity", ["broken_reference", "integration_not_loaded", "unavailable_entities"]],
+  ["automations", ["automation_invalid", "automation_errors", "automation_skipped", "automation_refs", "automations_off", "unused_automation", "unused_script"]],
+  ["orphans", ["orphaned_entities", "orphaned_devices", "db_orphans"]],
+  ["storage", ["disk_high", "db_hotspot", "updates_available", "low_batteries"]],
+  ["config", ["dashboard_refs", "dashboard_resources", "dashboard_icons", "dashboard_themes", "dashboard_navigation", "removed_users",
+    "energy_refs", "area_sensor_refs", "empty_areas", "empty_floors", "unused_labels", "unused_blueprints"]],
+];
+const AI_GROUP_MDI = { care: "mdi:broom", findings: "mdi:compass-outline", search: "mdi:magnify", system: "mdi:harddisk",
+  security: "mdi:shield-lock-outline", people: "mdi:account-key-outline", log: "mdi:history", changes: "mdi:pencil-outline" };
 // „Warum?“-Zeile → Kachel in „Aufräumen & Prüfen“ (Speicher: Bereich „Speicher & System“).
 const SCORE_TILE = { sc_unav: "unav", sc_int: "int", sc_auto: "auto", sc_orph: "rest", sc_dbo: "dbo", sc_bk: "bk",
   sc_tok: "tok", sc_rep: "rep", sc_err: "err", sc_upd: "upd", sc_disk: null };
@@ -992,7 +1005,7 @@ const XSTR = {
     lb_intro: "Manches ist absichtlich so: ein Drucker, der meist aus ist, die Weihnachtsbeleuchtung, ein Gerät in der Schublade, eine Wasser-Warnung, die nie auslösen soll. Damit solche Dinge nicht als Befund erscheinen, markierst du sie in Home Assistant mit einem Label. HA Percyta lässt dann alles mit diesem Label bei der Bewertung aus.",
     lb_s1: "Label anlegen: Einstellungen › Bereiche, Labels & Zonen › Labels › „Label erstellen“ – z. B. „Percyta ignorieren“ oder „Saisonal“.",
     lb_s2: "Label vergeben: am Gerät, an der Entität, am Bereich, an der Automation oder am Skript (jeweils in deren Einstellungen). Ein Label am Gerät gilt für alle seine Entitäten, ein Label am Bereich für alles in diesem Raum.",
-    lb_s3: "Unten das Label ankreuzen und „Speichern & neu scannen“ wählen. Das ist dieselbe Einstellung wie in den Optionen der Integration.",
+    lb_s3: "Unten das Label ankreuzen und „Speichern & neu scannen“ wählen. Das ist dieselbe Einstellung wie in den Optionen der Integration und unter Einstellungen › „Prüfungen & Ausnahmen“.",
     lb_s4: "Nach dem Scan fehlen die Befunde dafür; über der Liste steht „Nicht bewertet: …“. Label wieder abwählen → alles wird wieder bewertet.",
     lb_note: "Das Label ändert in Home Assistant nichts – es ist nur eine Markierung. Deaktivierte Integrationen, Geräte und Entitäten bewertet HA Percyta ohnehin nicht.",
     lb_pick: "Diese Labels nicht bewerten:",
@@ -1478,7 +1491,7 @@ const XSTR = {
     lb_intro: "Some things are intended: a printer that is usually off, the Christmas lights, a device in the drawer, a water alarm that should never fire. So they don't show up as findings, mark them in Home Assistant with a label. HA Percyta then leaves out everything with this label when rating.",
     lb_s1: "Create a label: Settings › Areas, labels & zones › Labels › “Create label” – e.g. “Percyta ignore” or “Seasonal”.",
     lb_s2: "Assign the label: to the device, entity, area, automation or script (in their settings). A label on a device applies to all its entities, a label on an area to everything in that room.",
-    lb_s3: "Tick the label below and choose “Save & rescan”. This is the same setting as in the integration options.",
+    lb_s3: "Tick the label below and choose “Save & rescan”. This is the same setting as in the integration options and under Settings › “Checks & exceptions”.",
     lb_s4: "After the scan the findings for it are gone; above the list it says “Not rated: …”. Untick the label → everything is rated again.",
     lb_note: "The label changes nothing in Home Assistant – it is only a marker. Disabled integrations, devices and entities are never rated by HA Percyta anyway.",
     lb_pick: "Don't rate these labels:",
@@ -1612,6 +1625,140 @@ const XSTR = {
 };
 Object.assign(STR.de, XSTR.de);
 Object.assign(STR.en, XSTR.en);
+
+// ---------- v1.3.0: Card, KI-Zugriff, Prüfungen & Ausnahmen, neue Prüfungen ----------
+const V13 = {
+  de: {
+    cc_top: "Das bringt am meisten", cc_top_h: "Der Bereich, der deinen Pflegebedarf gerade am stärksten erhöht.", cc_top_pts: "−{p} %", cc_top_go: "Hinschauen",
+    cc_h_settings: "⚙️ Einstellungen",
+    ai_title: "KI-Zugriff", ck_title: "Prüfungen & Ausnahmen",
+    ai_state_load: "…", ai_state_unsupported: "Braucht Home Assistant 2026.11 oder neuer.", ai_state_off: "Aus – keine KI hat Zugriff.",
+    ai_state_read: "An – nur lesen.", ai_state_changes: "An – Änderungen erlaubt.",
+    ck_state_all: "Alle Prüfungen aktiv, keine Ausnahmen.", ck_state_off: "{n} Prüfung(en) aus", ck_state_ex: "{n} Ausnahme(n)",
+    ai_intro: "Hier legst du fest, was ein KI-Assistent über HA Percyta sehen und tun darf – zum Beispiel ChatGPT, Gemini oder ein lokales Modell, das du in Home Assistant eingerichtet hast. Ohne deine Freigabe bekommt die KI nichts.",
+    ai_unsupported: "Die KI-Anbindung braucht Home Assistant 2026.11 oder neuer. Alles andere in HA Percyta funktioniert auch ohne.",
+    ai_h_access: "Zugriff", ai_enable: "KI-Zugriff erlauben", ai_enable_h: "Aus: Die Schnittstelle „HA Percyta“ gibt keiner KI Werkzeuge – auch wenn sie in einem Assistenten ausgewählt ist.",
+    ai_read: "Nur lesen (empfohlen)", ai_read_h: "Die KI kann nachschauen und erklären – aber nichts ändern.",
+    ai_changes: "Änderungen erlauben", ai_changes_h: "Zusätzlich: Scan starten, Befund-Status setzen, Integration neu laden, Entitäten deaktivieren, TTS-Cache leeren. Löschen gibt es über die KI nie.",
+    ai_h_tools: "Werkzeuge", ai_tools_h: "Jedes Werkzeug lässt sich einzeln abschalten. Abgeschaltete Werkzeuge bekommt die KI nicht – auch nicht mitten im Gespräch.",
+    ai_tools_h_read: "Jedes Werkzeug lässt sich einzeln abschalten. Ändernde Werkzeuge sind erst mit „Änderungen erlauben“ verfügbar.",
+    ai_kind_looks: "schaut nur", ai_kind_changes: "ändert", ai_kind_removes: "löscht Cache",
+    ai_g_care: "Pflege-Center", ai_g_findings: "Befunde", ai_g_search: "Suche", ai_g_system: "System & Speicher", ai_g_security: "Sicherheit & Risiko",
+    ai_g_people: "Benutzer & Tokens", ai_g_log: "Protokolle", ai_g_changes: "Änderungen",
+    ai_h_where: "Wo ist HA Percyta ausgewählt?", ai_selected: "Ausgewählt in: {l}", ai_not_selected: "Noch in keinem KI-Assistenten ausgewählt.",
+    ai_step1: "Einstellungen › Sprachassistenten öffnen und den Assistenten mit deiner KI bearbeiten (oder die KI-Integration unter Geräte & Dienste konfigurieren).",
+    ai_step2: "Unter „Steuerung von Home Assistant“ zusätzlich „HA Percyta“ ankreuzen.",
+    ai_step3: "Für Desktop-Apps wie ChatGPT: die Integration „Model Context Protocol Server“ einrichten und dort ebenfalls „HA Percyta“ wählen.",
+    ai_h_rules: "Immer so – egal was hier eingestellt ist",
+    ai_rule1: "Secrets, API-Keys, Token-Werte und IP-Adressen gibt HA Percyta nie an eine KI – nur Anzahlen.",
+    ai_rule2: "Nur angemeldete Administratoren – nie über Sprachassistenten ohne Benutzer.",
+    ai_rule3: "Löschen und Entfernen gibt es über die KI nicht.",
+    ai_rule4: "Jeder Aufruf steht im Protokoll (Aktionen-Verlauf) – abgewiesene Versuche auch.",
+    ai_rule5: "Die KI sieht den Stand des letzten Scans; sie ändert nichts an deinen Daten, ohne dass du es erlaubst.",
+    ait_percyta_care_status: "Pflegebedarf & offene Aufgaben", aid_percyta_care_status: "Wert, Stufe, offene Aufgaben und was am meisten bringt.",
+    ait_percyta_findings: "Befunde auflisten", aid_percyta_findings: "Gefiltert nach Status, Bereich und Schwere.",
+    ait_percyta_finding_detail: "Befund im Detail", aid_percyta_finding_detail: "Betroffene Objekte eines Befunds.",
+    ait_percyta_search: "Suche", aid_percyta_search: "Integrationen, Apps, Befunde, Cards, Blueprints und Entitäten.",
+    ait_percyta_where_used: "Wo wird das genutzt?", aid_percyta_where_used: "Automationen, Skripte, Szenen, Gruppen und Dashboards zu einer Entität.",
+    ait_percyta_integrations: "Integrationen & Risiko", aid_percyta_integrations: "Risiko und Zugriffe – Secrets nur als Anzahl.",
+    ait_percyta_apps: "Apps & Risiko", aid_percyta_apps: "Risiko, Zugriffe, CPU/RAM und Größe.",
+    ait_percyta_storage: "Speicher & Datenbank", aid_percyta_storage: "Belegung, größte Ordner, Datenbank, Backup.",
+    ait_percyta_unused: "Reste & Ungenutztes", aid_percyta_unused: "Verwaistes, Ungenutztes und ungenutzte Erweiterungen.",
+    ait_percyta_users_tokens: "Benutzer & Tokens", aid_percyta_users_tokens: "Namen, Rechte, Token-Nutzung – ohne Token-Werte und IPs.",
+    ait_percyta_log_errors: "Fehler im Log", aid_percyta_log_errors: "Wichtige Fehler und Warnungen.",
+    ait_percyta_recent_actions: "Letzte Aktionen", aid_percyta_recent_actions: "Was zuletzt mit HA Percyta geändert wurde.",
+    ait_percyta_scan_info: "Scan-Status", aid_percyta_scan_info: "Letzter Scan, läuft gerade, automatische Scans.",
+    ait_percyta_start_scan: "Scan starten", aid_percyta_start_scan: "Startet einen neuen Scan.",
+    ait_percyta_set_finding_status: "Befund-Status setzen", aid_percyta_set_finding_status: "Offen, erlaubt, zurückgestellt oder ausgeblendet (nur in HA Percyta).",
+    ait_percyta_reload_integration: "Integration neu laden", aid_percyta_reload_integration: "Z. B. eine Integration, die nicht startet.",
+    ait_percyta_disable_entities: "Entitäten deaktivieren", aid_percyta_disable_entities: "Lässt sich unter Entitäten wieder aktivieren – nichts wird gelöscht.",
+    ait_percyta_clear_tts_cache: "TTS-Cache leeren", aid_percyta_clear_tts_cache: "Gespeicherte Sprachansagen löschen.",
+    set_saving: "Speichere …", set_saved: "Gespeichert",
+    ck_intro: "Schalte Prüfungen ab, die dich nicht interessieren – und nimm Etagen, Bereiche oder einzelne Objekte aus – z. B. die Weihnachtsbeleuchtung oder einen Testbereich. Ausgeschaltetes zählt nicht zum Pflegebedarf und erscheint nicht als Befund.",
+    ck_h_types: "Prüfungen", ck_types_h: "Haken weg = diese Prüfung läuft nicht mehr. Ihre Befunde verschwinden beim nächsten Scan (sie gelten nicht als „behoben“).",
+    ck_h_except: "Ausnahmen", ck_except_h: "Objekte auf diesen Etagen, in diesen Bereichen bzw. diese einzelnen Objekte werden bei keiner Prüfung bewertet – auch Entitäten, die nur über ihr Gerät dort zugeordnet sind. Labels stellst du in der Box darunter ein.",
+    ck_h_labels: "Labels", ck_labels_h: "Objekte mit diesen Labels werden bei keiner Prüfung bewertet. Ein Label am Gerät gilt für alle seine Entitäten, ein Label am Bereich für alles in diesem Raum. Das ist dieselbe Einstellung wie unter Reports › „🏷️ Gewollte Ausnahmen mit Labels“ und in den Optionen der Integration.",
+    ck_no_labels: "In Home Assistant gibt es noch keine Labels.", ck_labels_wait: "Die Labels erscheinen nach dem ersten Scan.", ck_label_t: "{n} Befund(e) mit diesem Label",
+    ck_labels_saved: "Labels gespeichert – HA Percyta scannt neu.", ck_state_lb: "{n} Label(s)",
+    ck_floors: "Etagen", ck_no_floors: "Keine Etagen angelegt.", ck_floor_t: "Nimmt alle {n} Bereiche dieser Etage aus.", ck_via_floor: "Über die Etage ausgenommen",
+    ck_areas: "Bereiche", ck_no_areas: "Keine Bereiche angelegt.", ck_objs: "Einzelne Objekte", ck_no_objs: "Noch keine.",
+    ck_add_ph: "Entität, automation.…, dashboard:… oder device:…", ck_add: "Hinzufügen", ck_remove: "Entfernen",
+    ck_save: "Speichern", ck_scan: "Jetzt neu scannen", ck_next_scan: "wirkt ab dem nächsten Scan.",
+    a_ai_tool: "KI-Werkzeug", a_settings_ai: "KI-Zugriff geändert", a_settings_checks: "Prüfungen geändert",
+    iss_public_sensitive: "Heikler Dateityp – öffentlich", iss_public_unused: "Öffentlich, nirgends genutzt", iss_battery_low: "Batterie fast leer",
+    iss_unknown_icon: "Icon gibt es nicht", iss_unknown_theme: "Theme gibt es nicht", iss_unknown_view: "Ziel gibt es nicht", iss_removed_user: "Benutzer gelöscht",
+    kind_file: "Datei", kind_dashboard_value: "Dashboard",
+    tp_public_www_files: "Dateien", tp_low_batteries: "Batterien", tp_dashboard_icons: "Icons", tp_dashboard_themes: "Themes",
+    tp_dashboard_navigation: "Links", tp_removed_users: "Benutzer",
+    e_hacs_busy: "Das wird gerade installiert – bitte kurz warten.",
+  },
+  en: {
+    cc_top: "Biggest gain", cc_top_h: "The area that raises your maintenance need the most right now.", cc_top_pts: "−{p} %", cc_top_go: "Take a look",
+    cc_h_settings: "⚙️ Settings",
+    ai_title: "AI access", ck_title: "Checks & exceptions",
+    ai_state_load: "…", ai_state_unsupported: "Needs Home Assistant 2026.11 or newer.", ai_state_off: "Off – no AI has access.",
+    ai_state_read: "On – read only.", ai_state_changes: "On – changes allowed.",
+    ck_state_all: "All checks active, no exceptions.", ck_state_off: "{n} check(s) off", ck_state_ex: "{n} exception(s)",
+    ai_intro: "Decide what an AI assistant may see and do through HA Percyta – for example ChatGPT, Gemini or a local model you set up in Home Assistant. Without your permission the AI gets nothing.",
+    ai_unsupported: "The AI connection needs Home Assistant 2026.11 or newer. Everything else in HA Percyta works without it.",
+    ai_h_access: "Access", ai_enable: "Allow AI access", ai_enable_h: "Off: the “HA Percyta” API gives no tools to any AI – even if it is selected in an assistant.",
+    ai_read: "Read only (recommended)", ai_read_h: "The AI can look things up and explain – but not change anything.",
+    ai_changes: "Allow changes", ai_changes_h: "Additionally: start a scan, set finding status, reload an integration, disable entities, clear the TTS cache. Deleting is never possible through the AI.",
+    ai_h_tools: "Tools", ai_tools_h: "Every tool can be switched off on its own. Switched-off tools are not given to the AI – not even in the middle of a conversation.",
+    ai_tools_h_read: "Every tool can be switched off on its own. Changing tools are only available with “Allow changes”.",
+    ai_kind_looks: "only looks", ai_kind_changes: "changes", ai_kind_removes: "clears cache",
+    ai_g_care: "Care center", ai_g_findings: "Findings", ai_g_search: "Search", ai_g_system: "System & storage", ai_g_security: "Security & risk",
+    ai_g_people: "Users & tokens", ai_g_log: "Logs", ai_g_changes: "Changes",
+    ai_h_where: "Where is HA Percyta selected?", ai_selected: "Selected in: {l}", ai_not_selected: "Not selected in any AI assistant yet.",
+    ai_step1: "Open Settings › Voice assistants and edit the assistant with your AI (or configure the AI integration under Devices & services).",
+    ai_step2: "Under “Control Home Assistant”, also tick “HA Percyta”.",
+    ai_step3: "For desktop apps such as ChatGPT: set up the “Model Context Protocol Server” integration and select “HA Percyta” there too.",
+    ai_h_rules: "Always – whatever is set here",
+    ai_rule1: "HA Percyta never gives secrets, API keys, token values or IP addresses to an AI – only counts.",
+    ai_rule2: "Signed-in administrators only – never through voice assistants without a user.",
+    ai_rule3: "Deleting and removing is not possible through the AI.",
+    ai_rule4: "Every call is logged (action history) – refused attempts too.",
+    ai_rule5: "The AI sees the last scan; it changes nothing in your data unless you allow it.",
+    ait_percyta_care_status: "Maintenance need & open tasks", aid_percyta_care_status: "Value, level, open tasks and the biggest gain.",
+    ait_percyta_findings: "List findings", aid_percyta_findings: "Filtered by status, area and severity.",
+    ait_percyta_finding_detail: "Finding details", aid_percyta_finding_detail: "Affected objects of a finding.",
+    ait_percyta_search: "Search", aid_percyta_search: "Integrations, apps, findings, cards, blueprints and entities.",
+    ait_percyta_where_used: "Where is it used?", aid_percyta_where_used: "Automations, scripts, scenes, groups and dashboards for an entity.",
+    ait_percyta_integrations: "Integrations & risk", aid_percyta_integrations: "Risk and access – secrets only as a count.",
+    ait_percyta_apps: "Apps & risk", aid_percyta_apps: "Risk, access, CPU/RAM and size.",
+    ait_percyta_storage: "Storage & database", aid_percyta_storage: "Usage, largest folders, database, backup.",
+    ait_percyta_unused: "Leftovers & unused", aid_percyta_unused: "Orphaned, unused and unused extensions.",
+    ait_percyta_users_tokens: "Users & tokens", aid_percyta_users_tokens: "Names, rights, token usage – without token values and IPs.",
+    ait_percyta_log_errors: "Log errors", aid_percyta_log_errors: "Important errors and warnings.",
+    ait_percyta_recent_actions: "Recent actions", aid_percyta_recent_actions: "What was recently changed with HA Percyta.",
+    ait_percyta_scan_info: "Scan status", aid_percyta_scan_info: "Last scan, running, automatic scans.",
+    ait_percyta_start_scan: "Start scan", aid_percyta_start_scan: "Starts a new scan.",
+    ait_percyta_set_finding_status: "Set finding status", aid_percyta_set_finding_status: "Open, allowed, snoozed or hidden (in HA Percyta only).",
+    ait_percyta_reload_integration: "Reload integration", aid_percyta_reload_integration: "E.g. an integration that does not start.",
+    ait_percyta_disable_entities: "Disable entities", aid_percyta_disable_entities: "Can be enabled again under Entities – nothing is deleted.",
+    ait_percyta_clear_tts_cache: "Clear TTS cache", aid_percyta_clear_tts_cache: "Delete stored spoken announcements.",
+    set_saving: "Saving …", set_saved: "Saved",
+    ck_intro: "Switch off checks you do not care about and exclude floors, areas or single objects – e.g. the Christmas lights or a test area. Anything switched off does not count towards the maintenance need and does not show up as a finding.",
+    ck_h_types: "Checks", ck_types_h: "Untick = this check no longer runs. Its findings disappear with the next scan (they do not count as “resolved”).",
+    ck_h_except: "Exceptions", ck_except_h: "Objects on these floors, in these areas and these single objects are not rated by any check – also entities assigned there only through their device. You set labels in the box below.",
+    ck_h_labels: "Labels", ck_labels_h: "Objects with these labels are not rated by any check. A label on a device applies to all its entities, a label on an area to everything in that room. This is the same setting as under Reports › “🏷️ Intended exceptions with labels” and in the integration options.",
+    ck_no_labels: "There are no labels in Home Assistant yet.", ck_labels_wait: "The labels show up after the first scan.", ck_label_t: "{n} finding(s) with this label",
+    ck_labels_saved: "Labels saved – HA Percyta rescans.", ck_state_lb: "{n} label(s)",
+    ck_floors: "Floors", ck_no_floors: "No floors set up.", ck_floor_t: "Excludes all {n} areas on this floor.", ck_via_floor: "Excluded via its floor",
+    ck_areas: "Areas", ck_no_areas: "No areas set up.", ck_objs: "Single objects", ck_no_objs: "None yet.",
+    ck_add_ph: "Entity, automation.…, dashboard:… or device:…", ck_add: "Add", ck_remove: "Remove",
+    ck_save: "Save", ck_scan: "Rescan now", ck_next_scan: "applies from the next scan.",
+    a_ai_tool: "AI tool", a_settings_ai: "AI access changed", a_settings_checks: "Checks changed",
+    iss_public_sensitive: "Sensitive file type – public", iss_public_unused: "Public, not used anywhere", iss_battery_low: "Battery almost empty",
+    iss_unknown_icon: "Icon does not exist", iss_unknown_theme: "Theme does not exist", iss_unknown_view: "Target does not exist", iss_removed_user: "User removed",
+    kind_file: "File", kind_dashboard_value: "Dashboard",
+    tp_public_www_files: "Files", tp_low_batteries: "Batteries", tp_dashboard_icons: "Icons", tp_dashboard_themes: "Themes",
+    tp_dashboard_navigation: "Links", tp_removed_users: "Users",
+    e_hacs_busy: "This is being installed right now – please wait a moment.",
+  },
+};
+Object.assign(STR.de, V13.de);
+Object.assign(STR.en, V13.en);
 
 // ---------- v1.2.4: Zuletzt beobachtet, Automation testen, Scan-Fortschritt ----------
 const YSTR = {
@@ -1845,6 +1992,23 @@ Object.assign(FDOC.de, XDOC.de);
 Object.assign(FDOC.en, XDOC.en);
 Object.assign(FDOC.de, {"dashboard_refs": {"title": "Dashboard mit fehlenden Entitäten", "what": "Im Dashboard „{subject}“ zeigen {count} Karte(n)/Einträge auf Entitäten oder Bereiche, die es nicht mehr gibt.", "cause": "Die Entität wurde gelöscht oder umbenannt, das Dashboard verweist noch auf die alte ID.", "impact": "Die Karte zeigt einen Fehler oder bleibt leer.", "steps": ["Unter „Betroffene Objekte“ steht, in welcher Ansicht und Karte die ID steckt.", "Dashboard öffnen, Karte bearbeiten und die ID ersetzen oder entfernen."]}, "dashboard_resources": {"title": "Dashboard-Ressourcen prüfen", "what": "{count} Dashboard-Ressource(n) sind doppelt eingetragen oder ihre Datei fehlt.", "cause": "Doppelt: meist eine Custom Card, die nach einem Update mit neuer Versionsnummer (?v=…) erneut eingetragen wurde. Datei fehlt: die Karte wurde gelöscht, der Eintrag blieb.", "impact": "Doppelte Einträge laden die Karte mehrfach (Konflikte, langsamer). Fehlende Dateien erzeugen Fehler beim Laden.", "steps": ["Ressourcen öffnen (Einstellungen › Dashboards › ⋮ › Ressourcen).", "Bei doppelten Einträgen den älteren löschen, fehlende Dateien entfernen oder neu installieren."]}, "energy_refs": {"title": "Energie-Dashboard: Sensor fehlt", "what": "Das Energie-Dashboard nutzt {count} Sensor(en), die es nicht mehr gibt.", "cause": "Ein Zähler oder Preis-Sensor wurde gelöscht oder umbenannt.", "impact": "Diese Werte fehlen im Energie-Dashboard; Summen und Kosten stimmen nicht.", "steps": ["Energie-Einstellungen öffnen.", "Den alten Sensor durch den neuen ersetzen oder den Eintrag entfernen."]}, "area_sensor_refs": {"title": "Bereichs-Sensor fehlt", "what": "Bei {count} Bereich(en) ist ein Temperatur- oder Feuchte-Sensor eingetragen, den es nicht mehr gibt.", "cause": "Der Sensor wurde gelöscht oder umbenannt.", "impact": "Die Bereichs-Anzeige zeigt keinen Wert.", "steps": ["Bereich öffnen (Link unter „Betroffene Objekte“).", "Neuen Sensor wählen oder das Feld leeren."]}, "empty_areas": {"title": "Leere Bereiche", "what": "{count} Bereich(e) haben keine Geräte und Entitäten und werden in keiner Automation, keinem Skript und keinem Dashboard verwendet.", "cause": "Der Bereich wurde angelegt, aber nie genutzt – oder alles darin wurde verschoben oder gelöscht.", "impact": "Kein Fehler – nur Ballast in Listen und Auswahlfeldern.", "steps": ["Wird der Bereich noch gebraucht, „Erlaubt“ wählen.", "Sonst mit „🗑️ Löschen …“ entfernen."]}, "empty_floors": {"title": "Leere Etagen", "what": "{count} Etage(n) haben keine Bereiche und werden in keiner Automation und keinem Skript verwendet.", "cause": "Die Etage wurde angelegt, aber kein Bereich zugeordnet.", "impact": "Kein Fehler – nur Ballast.", "steps": ["Bereiche der Etage zuordnen oder „Erlaubt“ wählen.", "Sonst mit „🗑️ Löschen …“ entfernen."]}, "unused_labels": {"title": "Ungenutzte Labels", "what": "{count} Label(s) sind an nichts vergeben und werden in keiner Automation und keinem Skript verwendet.", "cause": "Das Label wurde angelegt, aber nicht (mehr) vergeben. Labels, die Percyta ignorieren soll, zählen als genutzt.", "impact": "Kein Fehler – nur Ballast in der Label-Auswahl.", "steps": ["Wird das Label noch gebraucht, „Erlaubt“ wählen.", "Sonst mit „🗑️ Löschen …“ entfernen."]}, "unused_blueprints": {"title": "Ungenutzte Blueprints", "what": "{count} Blueprint(s) werden von keiner Automation und keinem Skript verwendet.", "cause": "Der Blueprint wurde importiert, aber nicht (mehr) benutzt.", "impact": "Kein Fehler – nur Ballast im Blueprint-Ordner.", "steps": ["Wird er noch gebraucht, „Erlaubt“ wählen.", "Sonst mit „🗑️ Löschen …“ entfernen (löscht die YAML-Datei)."]}});
 Object.assign(FDOC.en, {"dashboard_refs": {"title": "Dashboard with missing entities", "what": "In the dashboard “{subject}”, {count} card(s)/entries point to entities or areas that no longer exist.", "cause": "The entity was deleted or renamed; the dashboard still uses the old ID.", "impact": "The card shows an error or stays empty.", "steps": ["“Affected objects” shows the view and card that contain the ID.", "Open the dashboard, edit the card and replace or remove the ID."]}, "dashboard_resources": {"title": "Check dashboard resources", "what": "{count} dashboard resource(s) are listed more than once or their file is missing.", "cause": "Duplicate: usually a custom card added again with a new version (?v=…) after an update. File missing: the card was deleted, the entry stayed.", "impact": "Duplicates load the card several times (conflicts, slower). Missing files cause loading errors.", "steps": ["Open resources (Settings › Dashboards › ⋮ › Resources).", "Delete the older duplicate; remove or reinstall missing files."]}, "energy_refs": {"title": "Energy dashboard: sensor missing", "what": "The energy dashboard uses {count} sensor(s) that no longer exist.", "cause": "A meter or price sensor was deleted or renamed.", "impact": "These values are missing in the energy dashboard; totals and costs are wrong.", "steps": ["Open the energy settings.", "Replace the old sensor with the new one or remove the entry."]}, "area_sensor_refs": {"title": "Area sensor missing", "what": "{count} area(s) use a temperature or humidity sensor that no longer exists.", "cause": "The sensor was deleted or renamed.", "impact": "The area shows no value.", "steps": ["Open the area (link under “Affected objects”).", "Pick a new sensor or clear the field."]}, "empty_areas": {"title": "Empty areas", "what": "{count} area(s) have no devices and entities and are not used in any automation, script or dashboard.", "cause": "The area was created but never used – or everything in it was moved or deleted.", "impact": "No error – just clutter in lists and pickers.", "steps": ["Still needed? Choose “Allowed”.", "Otherwise remove it with “🗑️ Delete …”."]}, "empty_floors": {"title": "Empty floors", "what": "{count} floor(s) have no areas and are not used in any automation or script.", "cause": "The floor was created but no area was assigned.", "impact": "No error – just clutter.", "steps": ["Assign areas or choose “Allowed”.", "Otherwise remove it with “🗑️ Delete …”."]}, "unused_labels": {"title": "Unused labels", "what": "{count} label(s) are not assigned to anything and not used in any automation or script.", "cause": "The label was created but is not (or no longer) assigned. Labels Percyta should ignore count as used.", "impact": "No error – just clutter in the label picker.", "steps": ["Still needed? Choose “Allowed”.", "Otherwise remove it with “🗑️ Delete …”."]}, "unused_blueprints": {"title": "Unused blueprints", "what": "{count} blueprint(s) are not used by any automation or script.", "cause": "The blueprint was imported but is not (or no longer) used.", "impact": "No error – just clutter in the blueprint folder.", "steps": ["Still needed? Choose “Allowed”.", "Otherwise remove it with “🗑️ Delete …” (deletes the YAML file)."]}});
+// v1.3.0
+Object.assign(FDOC.de, {
+  public_www_files: { title: "Öffentliche Dateien in www", what: "{count} Datei(en) in /config/www sind ohne Anmeldung unter /local/… abrufbar – {sensitive} davon sind heikle Dateitypen (Konfiguration, Daten, Logs, Dokumente, Schlüssel), {unused} weitere werden nirgends verwendet.", cause: "Alles in /config/www liefert Home Assistant ohne Anmeldung aus. Oft liegen dort Kopien, Kamera-Schnappschüsse oder Reste von alten Karten.", impact: "Wer die Adresse kennt oder errät, kann die Dateien abrufen – auch von außen, wenn Home Assistant aus dem Internet erreichbar ist.", steps: ["Heikle Dateien aus /config/www entfernen oder an einen nicht öffentlichen Ort verschieben.", "Ungenutzte Dateien löschen, wenn sie nicht mehr gebraucht werden.", "Bilder für Dashboards dürfen bleiben – dann „Erlaubt“ wählen."] },
+  low_batteries: { title: "Batterien fast leer", what: "{count} Gerät(e) melden eine fast leere Batterie (unter {threshold} %).", cause: "Batteriebetriebene Sensoren, Schalter oder Schlösser.", impact: "Das Gerät fällt bald aus – Automationen, die darauf reagieren, laufen dann nicht mehr.", steps: ["Batterie tauschen.", "Unter „Betroffene Objekte“ steht der aktuelle Stand je Gerät."] },
+  dashboard_icons: { title: "Dashboards: Icon gibt es nicht", what: "{count} Icon(s) in Dashboards gibt es im Frontend nicht.", cause: "Tippfehler im Icon-Namen oder ein Icon, das in einer neueren MDI-Version umbenannt wurde.", impact: "An der Stelle erscheint kein Icon.", steps: ["Dashboard öffnen (unter „Betroffene Objekte“) und das Icon neu wählen."] },
+  dashboard_themes: { title: "Dashboards: Theme gibt es nicht", what: "{count} Theme(s), die in Dashboards eingetragen sind, gibt es nicht.", cause: "Das Theme wurde gelöscht oder umbenannt.", impact: "Die Ansicht oder Karte nutzt das Standard-Theme.", steps: ["Theme wieder installieren oder in der Ansicht/Karte ein vorhandenes wählen."] },
+  dashboard_navigation: { title: "Dashboards: Link ins Leere", what: "{count} Link(s) in Dashboards führen zu Ansichten oder Dashboards, die es nicht gibt.", cause: "Die Ansicht wurde umbenannt oder gelöscht, der Link blieb.", impact: "Ein Tipp auf die Karte führt auf eine leere Seite.", steps: ["Karte bearbeiten und den Pfad (navigation_path) anpassen."] },
+  removed_users: { title: "Dashboards: gelöschter Benutzer", what: "{count} Sichtbarkeits-Regel(n) in Dashboards nennen Benutzer, die es nicht mehr gibt.", cause: "Der Benutzer wurde gelöscht, die Regel blieb.", impact: "Kein Fehler – aber die Regel wirkt nicht mehr wie gedacht.", steps: ["Ansicht/Karte bearbeiten und die Sichtbarkeit anpassen."] },
+});
+Object.assign(FDOC.en, {
+  public_www_files: { title: "Public files in www", what: "{count} file(s) in /config/www can be fetched without login under /local/… – {sensitive} of them are sensitive file types (configuration, data, logs, documents, keys), {unused} more are not used anywhere.", cause: "Home Assistant serves everything in /config/www without login. Copies, camera snapshots or leftovers of old cards often end up there.", impact: "Anyone who knows or guesses the address can fetch the files – also from outside if Home Assistant is reachable from the internet.", steps: ["Remove sensitive files from /config/www or move them to a non-public place.", "Delete unused files you no longer need.", "Images for dashboards may stay – then choose “Allowed”."] },
+  low_batteries: { title: "Batteries almost empty", what: "{count} device(s) report an almost empty battery (below {threshold} %).", cause: "Battery-powered sensors, switches or locks.", impact: "The device will stop working soon – automations relying on it will not run.", steps: ["Replace the battery.", "“Affected objects” shows the current level per device."] },
+  dashboard_icons: { title: "Dashboards: icon does not exist", what: "{count} icon(s) in dashboards do not exist in the frontend.", cause: "A typo in the icon name or an icon renamed in a newer MDI version.", impact: "No icon is shown there.", steps: ["Open the dashboard (under “Affected objects”) and pick the icon again."] },
+  dashboard_themes: { title: "Dashboards: theme does not exist", what: "{count} theme(s) set in dashboards do not exist.", cause: "The theme was deleted or renamed.", impact: "The view or card uses the default theme.", steps: ["Reinstall the theme or pick an existing one in the view/card."] },
+  dashboard_navigation: { title: "Dashboards: link to nowhere", what: "{count} link(s) in dashboards lead to views or dashboards that do not exist.", cause: "The view was renamed or deleted, the link stayed.", impact: "Tapping the card opens an empty page.", steps: ["Edit the card and fix the path (navigation_path)."] },
+  removed_users: { title: "Dashboards: removed user", what: "{count} visibility rule(s) in dashboards name users that no longer exist.", cause: "The user was deleted, the rule stayed.", impact: "No error – but the rule no longer works as intended.", steps: ["Edit the view/card and adjust the visibility."] },
+});
 
 // „Gewollt so?“ – kurzer Hinweis, wie man gewollte Zustände mit HA-eigenen Mitteln kennzeichnet.
 const INTENT = {
@@ -2018,6 +2182,11 @@ class HaPercytaPanel extends HTMLElement {
     this._visHandler = this._visHandler || (() => { if (document.hidden) this._hideSecrets(); });
     document.addEventListener("visibilitychange", this._visHandler);
     this._autoScanPending = true;
+    // Sprungadressen (#care, #care:<Kachel>, #report:<Box>, #ai, #checks) – z. B. aus der Dashboard-Card.
+    this._hashHandler = this._hashHandler || (() => setTimeout(() => this._applyHash(), 0));
+    window.addEventListener("location-changed", this._hashHandler);
+    window.addEventListener("hashchange", this._hashHandler);
+    setTimeout(() => this._applyHash(), 0);
     if (this._hass) this._subscribeScan();
     this._maybeAutoScan();
   }
@@ -2031,6 +2200,10 @@ class HaPercytaPanel extends HTMLElement {
     if (this._keyHandler) window.removeEventListener("keydown", this._keyHandler);
     if (this._popHandler) window.removeEventListener("popstate", this._popHandler);
     if (this._visHandler) document.removeEventListener("visibilitychange", this._visHandler);
+    if (this._hashHandler) {
+      window.removeEventListener("location-changed", this._hashHandler);
+      window.removeEventListener("hashchange", this._hashHandler);
+    }
     this._unsubscribeScan();
     this._closeLinkMenu();
     this._hideSecrets();
@@ -2573,6 +2746,44 @@ class HaPercytaPanel extends HTMLElement {
       .sev-low { background:rgba(63,157,255,.16); color:var(--info-color,#3f9dff); }
       .sev-info { background:rgba(127,127,127,.18); color:var(--secondary-text-color,#9aa0aa); }
       .sev-ok { background:rgba(67,160,71,.16); color:var(--success-color,#43a047); }
+      /* v1.3.0: Das bringt am meisten, Einstellungen */
+      .cc-top { display:flex; align-items:center; gap:10px; margin-top:10px; padding:8px 10px; border-radius:10px;
+        background:color-mix(in srgb, var(--primary-color) 10%, transparent); font-size:13px; max-width:620px; }
+      .cc-top.compact { margin:8px 0 4px; cursor:pointer; padding:6px 10px; max-width:none; }
+      .cc-top.compact .vb-btn { display:none; }
+      .cc-top-ib { --ibc:var(--primary-color); }
+      .cc-top-x { flex:1; min-width:0; } .cc-top-x small { display:block; color:var(--secondary-text-color); font-size:11.5px; }
+      .cc-top-p { color:var(--primary-color); white-space:nowrap; }
+      .set-hero { display:flex; gap:14px; align-items:flex-start; }
+      .set-hero-ib { width:44px; height:44px; border-radius:12px; --mdc-icon-size:26px; --ibc:var(--primary-color); flex:none; }
+      .set-card { margin-top:12px; }
+      .set-h { margin:0 0 8px; font-size:15px; }
+      .set-mode { display:grid; gap:8px; margin:10px 0 4px; }
+      .set-mode.off { opacity:.55; }
+      .set-radio { display:flex; gap:10px; align-items:flex-start; padding:10px 12px; border-radius:10px; border:1px solid var(--divider-color); cursor:pointer; }
+      .set-radio.on { border-color:var(--primary-color); background:color-mix(in srgb, var(--primary-color) 8%, transparent); }
+      .set-radio > span { display:flex; flex-direction:column; gap:2px; }
+      .set-tools, .set-checks { display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:4px 16px; }
+      .set-group { grid-column:1 / -1; display:flex; align-items:center; gap:8px; margin:10px 0 2px; font-size:13.5px; }
+      .set-g-ib { width:26px; height:26px; border-radius:8px; --mdc-icon-size:16px; }
+      .set-tool { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:3px 0; }
+      .set-tool.blocked { opacity:.5; }
+      .set-status { font-size:12.5px; margin-left:10px; color:var(--secondary-text-color); }
+      .set-status.ok { color:var(--success-color,#43a047); } .set-status.bad { color:var(--error-color,#db4437); }
+      .set-steps, .set-rules { margin:8px 0 0; padding-left:20px; line-height:1.6; font-size:13px; }
+      .set-sub { font-weight:600; font-size:13px; margin:12px 0 6px; }
+      .set-chips { display:flex; flex-wrap:wrap; gap:6px; }
+      .set-chip { border:1px solid var(--divider-color); background:none; color:var(--primary-text-color); border-radius:16px; padding:5px 12px; cursor:pointer; font:inherit; font-size:12.5px; }
+      .set-chip.on { border-color:var(--primary-color); background:color-mix(in srgb, var(--primary-color) 14%, transparent); }
+      .set-chip.via { border-style:dashed; border-color:var(--primary-color); color:var(--secondary-text-color); }
+      .set-objs { display:grid; gap:4px; }
+      .set-obj { display:flex; align-items:center; gap:10px; padding:4px 8px; border-radius:8px; background:color-mix(in srgb, var(--primary-text-color) 4%, transparent); }
+      .set-obj > span:first-child { flex:1; min-width:0; }
+      .set-add { display:flex; gap:8px; margin-top:8px; flex-wrap:wrap; }
+      .set-input { flex:1; min-width:220px; padding:7px 10px; border-radius:8px; border:1px solid var(--divider-color); background:var(--card-background-color); color:var(--primary-text-color); font:inherit; }
+      .set-input.bad { border-color:var(--error-color,#db4437); }
+      .set-save { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+      .ok-line { color:var(--success-color,#43a047); font-size:13px; }
       .hacs-ok { margin-top:8px; }
       .hacs-cell .muted { font-size:11.5px; }
       .small { font-size:12px; }
@@ -3785,6 +3996,7 @@ class HaPercytaPanel extends HTMLElement {
       this._error = null;
       this._loadCopies();
       this._syncCareHist();
+      requestAnimationFrame(() => this._applyHash());
       if (!this._jobChecked) {
         this._jobChecked = true;
         this._ws({ type: "ha_percyta/job_status" }).then((r) => {
@@ -4404,6 +4616,11 @@ class HaPercytaPanel extends HTMLElement {
     if (this._page === "care") {
       content.appendChild(this._carePage(d));
       this._applyWidth(); // „Breite/Schmale Ansicht“ der Übersicht gilt auch hier
+      return;
+    }
+    if (this._page === "ai" || this._page === "checks") {
+      content.appendChild(this._page === "ai" ? this._aiPage() : this._checksPage(d));
+      this._applyWidth();
       return;
     }
     if (this._resolvedKey) {
@@ -5675,6 +5892,7 @@ class HaPercytaPanel extends HTMLElement {
       reasons: reasons || "—", rights: rights.join(", ") || "—",
       Obj: obj, errors: p.errors, runs: p.runs, mode: p.mode, error: p.error || "—", issues: issues || "—",
       verror: det.validation_error || p.status || "—", cond_blocked: p.cond_blocked,
+      sensitive: p.sensitive, unused: p.unused, threshold: p.threshold, dashboards: p.dashboards,
     };
     const fill = (s) => String(s || "").replace(/\{(\w+)\}/g, (m, k) => (vars[k] != null ? vars[k] : m));
     let what = p.never && doc.what_never ? doc.what_never : doc.what;
@@ -6154,7 +6372,18 @@ class HaPercytaPanel extends HTMLElement {
   _closeDetail(fromPop) {
     // Über den Browser-Verlauf zurück, damit Zurück-Taste und Button dasselbe tun.
     if (fromPop !== true && this._navDepth > 0) { history.back(); return; }
-    const ret = this._detailId || this._resolvedKey ? this._returnPage : null;
+    // Unterseiten des Pflege-Centers (KI-Zugriff, Prüfungen) führen dorthin zurück.
+    const sub = !this._detailId && !this._resolvedKey && this._page && this._page !== "care" ? this._pageReturn || null : null;
+    const ret = this._detailId || this._resolvedKey ? this._returnPage : sub;
+    if (sub) {
+      this._pageReturn = null;
+      this._page = sub;
+      this._render();
+      const back = this._subBack || 0;
+      this.scrollTop = back;
+      requestAnimationFrame(() => { this.scrollTop = back; });
+      return;
+    }
     this._returnPage = null;
     this._detailId = null;
     this._resolvedKey = null;
@@ -8409,7 +8638,7 @@ class HaPercytaPanel extends HTMLElement {
       row.addEventListener("click", t.fn);
       list.appendChild(row);
     });
-    return this._el("div", { class: "riskbar-card cc-preview" }, [head, why.panel, list]);
+    return this._el("div", { class: "riskbar-card cc-preview" }, [head, why.panel, this._topGainNode(sc, true), list]);
   }
 
   // Fortschritt eines Bereichs: wie viele Aufgaben schon erledigt (grün) sind.
@@ -8527,6 +8756,7 @@ class HaPercytaPanel extends HTMLElement {
         this._el("div", { class: "cc-p-sum lvl-" + sc.level, text: `${this._t("sc_lvl_" + sc.level)} · ${todo ? this._ti("cc_todo", { n: todo }) : this._t("cc_all_ok")}` }),
         this._el("div", { class: "muted small", style: "margin-top:6px;line-height:1.5", text: this._t("cc_intro") }),
         this._careHistNode(sc),
+        this._topGainNode(sc),
       ]),
       why.btn,
     ]);
@@ -8585,12 +8815,382 @@ class HaPercytaPanel extends HTMLElement {
       tool("🔊", this._t("tts_btn_title"), this._ttsBytes(d) != null ? this._ti("ct_tts", { s: this._fmtBytes(this._ttsBytes(d)) }) : this._t("ct_tts_na"),
         () => this._ttsClearDialog(this._ttsBytes(d))),
     ]);
+    // v1.3.0: Einstellungen (KI-Zugriff, Prüfungen & Ausnahmen)
+    const setTools = this._el("div", { class: "cc-tools" }, [
+      tool("🤖", this._t("ai_title"), this._aiStateText(), () => this._openSubPage("ai")),
+      tool("🧪", this._t("ck_title"), this._checksStateText(), () => this._openSubPage("checks")),
+    ]);
+    wrap.appendChild(sec(this._t("cc_h_settings"), setTools, null, "mdi:cog-outline"));
+    if (!this._settings) this._loadSettings().then((r) => { if (r && this._page === "care") this._render(); });
     wrap.appendChild(sec(this._t("cc_h_tools"), this._el("div", {}, [
       this._el("div", { class: "db-calm", text: this._t("db_calm") }), tools,
     ]), null, "mdi:toolbox-outline"));
     const audit = this._el("div", { class: "audit-body" }, [1, 2, 3].map(() => this._el("div", { class: "sk sk-line" })));
     wrap.appendChild(sec(this._t("cc_h_log"), audit, null, "mdi:history"));
     this._loadAudit(audit, null);
+    return wrap;
+  }
+
+  // ---------- v1.3.0: Sprungadressen ----------
+  _applyHash() {
+    const raw = (window.location.hash || "").slice(1);
+    if (!raw || !this._data || !this._data.data || !this._built) return;
+    if (this._hashBusy === raw) return;
+    this._hashBusy = raw;
+    setTimeout(() => { this._hashBusy = null; }, 400);
+    let h = raw;
+    try { h = decodeURIComponent(raw); } catch (e) {}
+    try { history.replaceState(history.state, "", window.location.pathname + window.location.search); } catch (e) {}
+    const i = h.indexOf(":");
+    const kind = i < 0 ? h : h.slice(0, i);
+    const arg = i < 0 ? "" : h.slice(i + 1);
+    if (kind === "care") {
+      if (arg && /^[a-z]{2,8}$/.test(arg)) this._careJump(arg);
+      else if (this._page !== "care") this._openCarePage();
+    } else if (kind === "report" && /^[a-z_]{2,20}$/.test(arg)) {
+      this._goReport(arg);
+    } else if (kind === "ai" || kind === "checks") {
+      if (this._page !== "care") this._openCarePage();
+      this._openSubPage(kind);
+    }
+  }
+
+  _openSubPage(name) {
+    if (this._page === name) return;
+    this._pageReturn = this._page === "care" ? "care" : null;
+    this._subBack = this.scrollTop;
+    this._pushNav();
+    this._page = name;
+    this._detailId = null;
+    this._resolvedKey = null;
+    if (name === "checks") { this._checksDraft = null; this._labelsDraft = null; } // immer den gespeicherten Stand zeigen
+    this._render();
+    this.scrollTop = 0;
+  }
+
+  // ---------- v1.3.0: „Das bringt am meisten“ ----------
+  _topGainNode(sc, compact) {
+    const best = (sc.parts || []).slice().sort((a, b) => b.pts - a.pts)[0];
+    if (!best || best.pts < 1) return null;
+    const tile = SCORE_TILE[best.key];
+    const go = () => (tile ? this._careJump(tile) : this._goReport("system"));
+    const btn = this._el("button", { class: "vb-btn small", text: this._t("cc_top_go"), attrs: { type: "button" } });
+    btn.addEventListener("click", (e) => { e.stopPropagation(); go(); });
+    const node = this._el("div", { class: "cc-top" + (compact ? " compact" : ""), attrs: { title: this._t("cc_top_h") } }, [
+      this._ib(tile ? CARE_MDI[tile] : "mdi:harddisk", best.icon || "💡", "cc-top-ib"),
+      this._el("div", { class: "cc-top-x" }, [
+        this._el("small", { text: this._t("cc_top") }),
+        this._el("span", { text: this._t(best.key) }),
+      ]),
+      this._el("b", { class: "cc-top-p", text: this._ti("cc_top_pts", { p: Math.round(best.pts) }) }),
+      btn,
+    ]);
+    if (compact) node.addEventListener("click", go);
+    return node;
+  }
+
+  // ---------- v1.3.0: Einstellungen laden/speichern ----------
+  async _loadSettings(force) {
+    if (this._settings && !force) return this._settings;
+    if (this._settingsLoading) return this._settingsLoading;
+    this._settingsLoading = (async () => {
+      const r = await this._ws({ type: "ha_percyta/settings_get" });
+      this._settingsLoading = null;
+      if (r && !r.error) this._settings = r;
+      return this._settings || null;
+    })();
+    return this._settingsLoading;
+  }
+
+  async _saveSettings(section, values, status) {
+    if (status) { status.className = "set-status"; status.textContent = this._t("set_saving"); }
+    const r = await this._ws({ type: "ha_percyta/settings_set", section, values });
+    if (!r || r.error) {
+      if (status) { status.className = "set-status bad"; status.textContent = this._errText(r || {}); }
+      return false;
+    }
+    if (this._settings) this._settings.settings = r.settings;
+    if (status) { status.className = "set-status ok"; status.textContent = "✓ " + this._t("set_saved"); }
+    return true;
+  }
+
+  _aiStateText() {
+    const st = this._settings;
+    if (!st) return this._t("ai_state_load");
+    if (!st.ai_supported) return this._t("ai_state_unsupported");
+    const ai = st.settings.ai;
+    if (!ai.enabled) return this._t("ai_state_off");
+    return this._t(ai.allow_changes ? "ai_state_changes" : "ai_state_read");
+  }
+
+  _checksStateText() {
+    const st = this._settings;
+    if (!st) return this._t("ai_state_load");
+    const c = st.settings.checks;
+    const parts = [];
+    if (c.types_off.length) parts.push(this._ti("ck_state_off", { n: c.types_off.length }));
+    const ex = (c.except_floors || []).length + c.except_areas.length + c.except_refs.length;
+    if (ex) parts.push(this._ti("ck_state_ex", { n: ex }));
+    const lb = ((((this._data || {}).data || {}).findings_meta || {}).ignore_labels || []).length;
+    if (lb) parts.push(this._ti("ck_state_lb", { n: lb }));
+    return parts.length ? parts.join(" · ") : this._t("ck_state_all");
+  }
+
+  _subPageFrame(title, crumb) {
+    const back = this._el("button", { class: "vb-btn", text: this._t("f_back") });
+    back.addEventListener("click", () => this._closeDetail());
+    const wrap = this._el("div", { class: "fd care-page set-page" });
+    wrap.appendChild(this._el("div", { class: "fd-top" }, [back,
+      this._el("span", { class: "muted fd-crumb", text: this._t("sec_care").replace(/^[^\s\wÄÖÜäöü]+\s+/, "") + " › " + crumb })]));
+    return wrap;
+  }
+
+  // ---------- v1.3.0: Seite „KI-Zugriff“ ----------
+  _aiPage() {
+    const wrap = this._subPageFrame(this._t("ai_title"), this._t("ai_title"));
+    const st = this._settings;
+    if (!st) {
+      wrap.appendChild(this._el("div", { class: "fd-card" }, [this._el("div", { class: "sk sk-line" }), this._el("div", { class: "sk sk-line" })]));
+      this._loadSettings().then(() => { if (this._page === "ai") this._render(); });
+      return wrap;
+    }
+    const ai = Object.assign({}, st.settings.ai);
+    const status = this._el("span", { class: "set-status" });
+    const save = (values) => this._saveSettings("ai", values, status).then((ok) => { if (ok && this._page === "ai") this._render(); });
+    wrap.appendChild(this._el("div", { class: "fd-hero set-hero" }, [
+      this._ib("mdi:robot-outline", "🤖", "set-hero-ib"),
+      this._el("div", { class: "fd-hero-main" }, [
+        this._el("h2", { class: "fd-title", text: this._t("ai_title") }),
+        this._el("div", { class: "muted small", style: "line-height:1.5", text: this._t("ai_intro") }),
+      ]),
+    ]));
+    if (!st.ai_supported) {
+      wrap.appendChild(this._el("div", { class: "fd-card" }, [this._el("div", { class: "dlg-warn", text: this._t("ai_unsupported") })]));
+      return wrap;
+    }
+    // Hauptschalter + Modus
+    const main = this._check(this._t("ai_enable"), ai.enabled, this._t("ai_enable_h"));
+    main.cb.addEventListener("change", () => save({ enabled: main.cb.checked }));
+    const mode = this._el("div", { class: "set-mode" + (ai.enabled ? "" : " off") });
+    const radio = (val, title, hint) => {
+      const r = this._el("input", { attrs: { type: "radio", name: "ai-mode" } });
+      r.checked = ai.allow_changes === val;
+      r.disabled = !ai.enabled;
+      r.addEventListener("change", () => { if (r.checked) save({ allow_changes: val }); });
+      return this._el("label", { class: "set-radio" + (r.checked ? " on" : "") }, [r,
+        this._el("span", {}, [this._el("b", { text: title }), this._el("span", { class: "muted small", text: hint })])]);
+    };
+    mode.append(radio(false, this._t("ai_read"), this._t("ai_read_h")), radio(true, this._t("ai_changes"), this._t("ai_changes_h")));
+    wrap.appendChild(this._el("div", { class: "fd-card set-card" }, [
+      this._el("h3", { class: "set-h", text: this._t("ai_h_access") }), main.node, mode, status,
+    ]));
+    // Werkzeuge
+    const off = new Set(ai.tools_off || []);
+    const kindChip = (k) => this._chip(this._t("ai_kind_" + k), k === "looks" ? "" : k === "changes" ? "warn" : "danger");
+    const groups = {};
+    (st.ai_tools || []).forEach((t) => { (groups[t.group] = groups[t.group] || []).push(t); });
+    const list = this._el("div", { class: "set-tools" });
+    Object.keys(groups).forEach((g) => {
+      list.appendChild(this._el("div", { class: "set-group" }, [this._ib(AI_GROUP_MDI[g] || "mdi:tools", "🔧", "set-g-ib"),
+        this._el("b", { text: this._t("ai_g_" + g) })]));
+      groups[g].forEach((t) => {
+        const blocked = !ai.enabled || (t.kind !== "looks" && !ai.allow_changes);
+        const c = this._check(this._t("ait_" + t.name), !off.has(t.name), this._t("aid_" + t.name));
+        c.cb.disabled = blocked;
+        c.cb.addEventListener("change", () => {
+          const next = new Set(this._settings.settings.ai.tools_off || []);
+          if (c.cb.checked) next.delete(t.name); else next.add(t.name);
+          save({ tools_off: Array.from(next) });
+        });
+        list.appendChild(this._el("div", { class: "set-tool" + (blocked ? " blocked" : "") }, [c.node, kindChip(t.kind)]));
+      });
+    });
+    wrap.appendChild(this._el("div", { class: "fd-card set-card" }, [
+      this._el("h3", { class: "set-h", text: this._t("ai_h_tools") }),
+      this._el("div", { class: "muted small", style: "margin-bottom:8px", text: this._t(ai.allow_changes ? "ai_tools_h" : "ai_tools_h_read") }), list,
+    ]));
+    // Wo ausgewählt? + Anleitung
+    const sel = st.ai_selected_in || [];
+    wrap.appendChild(this._el("div", { class: "fd-card set-card" }, [
+      this._el("h3", { class: "set-h", text: this._t("ai_h_where") }),
+      sel.length ? this._el("div", { class: "ok-line", text: this._ti("ai_selected", { l: sel.join(", ") }) })
+        : this._el("div", { class: "muted small", text: this._t("ai_not_selected") }),
+      this._el("ol", { class: "set-steps" }, ["ai_step1", "ai_step2", "ai_step3"].map((k) => this._el("li", { text: this._t(k) }))),
+    ]));
+    // Fest eingebaut
+    wrap.appendChild(this._el("div", { class: "fd-card set-card" }, [
+      this._el("h3", { class: "set-h", text: this._t("ai_h_rules") }),
+      this._el("ul", { class: "set-rules" }, ["ai_rule1", "ai_rule2", "ai_rule3", "ai_rule4", "ai_rule5"].map((k) => this._el("li", { text: this._t(k) }))),
+    ]));
+    return wrap;
+  }
+
+  // ---------- v1.3.0: Seite „Prüfungen & Ausnahmen“ ----------
+  _checksPage(d) {
+    const wrap = this._subPageFrame(this._t("ck_title"), this._t("ck_title"));
+    const st = this._settings;
+    if (!st) {
+      wrap.appendChild(this._el("div", { class: "fd-card" }, [this._el("div", { class: "sk sk-line" }), this._el("div", { class: "sk sk-line" })]));
+      this._loadSettings().then(() => { if (this._page === "checks") this._render(); });
+      return wrap;
+    }
+    const draft = this._checksDraft || (this._checksDraft = JSON.parse(JSON.stringify(st.settings.checks)));
+    draft.except_floors = draft.except_floors || [];
+    const status = this._el("span", { class: "set-status" });
+    wrap.appendChild(this._el("div", { class: "fd-hero set-hero" }, [
+      this._ib("mdi:clipboard-check-outline", "🧪", "set-hero-ib"),
+      this._el("div", { class: "fd-hero-main" }, [
+        this._el("h2", { class: "fd-title", text: this._t("ck_title") }),
+        this._el("div", { class: "muted small", style: "line-height:1.5", text: this._t("ck_intro") }),
+      ]),
+    ]));
+    const L = FDOC[this._lang()] || FDOC.en;
+    const known = new Set((st.check_types || []));
+    const off = new Set(draft.types_off);
+    // Prüfungen je Bereich
+    const types = this._el("div", { class: "set-checks" });
+    const grouped = new Set();
+    CHECK_GROUPS.forEach(([cat, list]) => {
+      const items = list.filter((t) => known.has(t));
+      if (!items.length) return;
+      items.forEach((t) => grouped.add(t));
+      types.appendChild(this._el("div", { class: "set-group" }, [this._el("b", { text: this._t("cat_" + cat) })]));
+      items.forEach((t) => {
+        const c = this._check(`${TYPE_ICON[t] || "•"} ${(L[t] || FDOC.en[t] || {}).title || t}`, !off.has(t));
+        c.cb.addEventListener("change", () => {
+          if (c.cb.checked) off.delete(t); else off.add(t);
+          draft.types_off = Array.from(off);
+        });
+        types.appendChild(this._el("div", { class: "set-tool" }, [c.node]));
+      });
+    });
+    wrap.appendChild(this._el("div", { class: "fd-card set-card" }, [
+      this._el("h3", { class: "set-h", text: this._t("ck_h_types") }),
+      this._el("div", { class: "muted small", style: "margin-bottom:8px", text: this._t("ck_types_h") }), types,
+    ]));
+    // Ausnahmen: Etagen (wirken auf alle Bereiche der Etage)
+    const floors = Object.values((this._hass && this._hass.floors) || {})
+      .sort((a, b) => (a.level == null ? 99 : a.level) - (b.level == null ? 99 : b.level) || String(a.name).localeCompare(String(b.name)));
+    const floorBox = this._el("div", { class: "set-chips" });
+    floors.forEach((f) => {
+      const on = draft.except_floors.includes(f.floor_id);
+      const n = Object.values((this._hass && this._hass.areas) || {}).filter((a) => a.floor_id === f.floor_id).length;
+      const chip = this._el("button", { class: "set-chip" + (on ? " on" : ""), text: (on ? "✓ " : "") + f.name + (n ? ` (${n})` : ""),
+        attrs: { type: "button", title: this._ti("ck_floor_t", { n }) } });
+      chip.addEventListener("click", () => {
+        const set = new Set(draft.except_floors);
+        if (set.has(f.floor_id)) set.delete(f.floor_id); else set.add(f.floor_id);
+        draft.except_floors = Array.from(set);
+        this._render();
+      });
+      floorBox.appendChild(chip);
+    });
+    // Ausnahmen: Bereiche
+    const areas = Object.values((this._hass && this._hass.areas) || {}).sort((a, b) => String(a.name).localeCompare(String(b.name)));
+    const areaBox = this._el("div", { class: "set-chips" });
+    areas.forEach((a) => {
+      const on = draft.except_areas.includes(a.area_id);
+      const viaFloor = a.floor_id && draft.except_floors.includes(a.floor_id);
+      const chip = this._el("button", { class: "set-chip" + (on ? " on" : "") + (viaFloor ? " via" : ""), text: (on || viaFloor ? "✓ " : "") + a.name,
+        attrs: { type: "button", title: viaFloor ? this._t("ck_via_floor") : "" } });
+      chip.addEventListener("click", () => {
+        const set = new Set(draft.except_areas);
+        if (set.has(a.area_id)) set.delete(a.area_id); else set.add(a.area_id);
+        draft.except_areas = Array.from(set);
+        this._render();
+      });
+      areaBox.appendChild(chip);
+    });
+    // Ausnahmen: einzelne Objekte
+    const states = (this._hass && this._hass.states) || {};
+    const objList = this._el("div", { class: "set-objs" });
+    draft.except_refs.forEach((ref) => {
+      const st2 = states[ref];
+      const name = st2 ? (st2.attributes || {}).friendly_name || ref : ref.replace(/^dashboard:/, "Dashboard: ").replace(/^device:/, this._t("kind_device") + ": ");
+      const rm = this._el("button", { class: "icon-del", text: "✕", attrs: { type: "button", title: this._t("ck_remove") } });
+      rm.addEventListener("click", () => { draft.except_refs = draft.except_refs.filter((x) => x !== ref); this._render(); });
+      objList.appendChild(this._el("div", { class: "set-obj" }, [this._el("span", { text: name }),
+        this._el("span", { class: "muted small mono", text: ref === name ? "" : ref }), rm]));
+    });
+    if (!draft.except_refs.length) objList.appendChild(this._el("div", { class: "muted small", text: this._t("ck_no_objs") }));
+    const input = this._el("input", { class: "set-input", attrs: { type: "text", list: "pc-refs", placeholder: this._t("ck_add_ph") } });
+    const dl = this._el("datalist", { attrs: { id: "pc-refs" } });
+    const opts = Object.keys(states).filter((k) => /^(automation|script|sensor|binary_sensor|light|switch|climate|cover|camera|lock|media_player|device_tracker|person|input_[a-z]+)\./.test(k)).slice(0, 4000);
+    Object.values((this._hass && this._hass.panels) || {}).filter((p) => p.component_name === "lovelace").forEach((p) => opts.push("dashboard:" + (p.url_path || "lovelace")));
+    opts.forEach((o) => dl.appendChild(this._el("option", { attrs: { value: o } })));
+    const add = this._el("button", { class: "vb-btn small", text: this._t("ck_add"), attrs: { type: "button" } });
+    const addFn = () => {
+      const v = String(input.value || "").trim();
+      if (!/^[a-z0-9_]+\.[a-z0-9_]+$|^device:[0-9a-f]{20,40}$|^dashboard:[a-z0-9_-]{1,64}$/.test(v)) { input.classList.add("bad"); return; }
+      if (!draft.except_refs.includes(v)) draft.except_refs = draft.except_refs.concat([v]);
+      this._render();
+    };
+    add.addEventListener("click", addFn);
+    input.addEventListener("keydown", (e) => { if (e.key === "Enter") addFn(); });
+    wrap.appendChild(this._el("div", { class: "fd-card set-card" }, [
+      this._el("h3", { class: "set-h", text: this._t("ck_h_except") }),
+      this._el("div", { class: "muted small", style: "margin-bottom:8px", text: this._t("ck_except_h") }),
+      this._el("div", { class: "set-sub", text: this._t("ck_floors") }),
+      floors.length ? floorBox : this._el("div", { class: "muted small", text: this._t("ck_no_floors") }),
+      this._el("div", { class: "set-sub", text: this._t("ck_areas") }),
+      areas.length ? areaBox : this._el("div", { class: "muted small", text: this._t("ck_no_areas") }),
+      this._el("div", { class: "set-sub", text: this._t("ck_objs") }),
+      objList,
+      this._el("div", { class: "set-add" }, [input, dl, add]),
+    ]));
+    // Labels (dieselbe Einstellung wie Reports › „Gewollte Ausnahmen mit Labels“ / Optionen der Integration)
+    const meta = (d && d.findings_meta) || {};
+    const lbNames = meta.label_names || {};
+    const lbSaved = (meta.ignore_labels || []).slice().sort();
+    const lbDraft = this._labelsDraft || (this._labelsDraft = lbSaved.slice());
+    const lbEntries = Object.entries(lbNames).sort((a, b) => String(a[1]).localeCompare(String(b[1])));
+    const lbBox = this._el("div", { class: "set-chips" });
+    lbEntries.forEach(([id, name]) => {
+      const on = lbDraft.includes(id);
+      const n = ((d && d.findings) || []).filter((f) => (f.labels || []).includes(id)).length;
+      const chip = this._el("button", { class: "set-chip" + (on ? " on" : ""), text: (on ? "✓ " : "") + name + (n ? ` (${n})` : ""),
+        attrs: { type: "button", title: n ? this._ti("ck_label_t", { n }) : "" } });
+      chip.addEventListener("click", () => {
+        const set = new Set(this._labelsDraft);
+        if (set.has(id)) set.delete(id); else set.add(id);
+        this._labelsDraft = Array.from(set);
+        this._render();
+      });
+      lbBox.appendChild(chip);
+    });
+    wrap.appendChild(this._el("div", { class: "fd-card set-card" }, [
+      this._el("h3", { class: "set-h", text: this._t("ck_h_labels") }),
+      this._el("div", { class: "muted small", style: "margin-bottom:8px", text: this._t("ck_labels_h") }),
+      lbEntries.length ? lbBox : this._el("div", { class: "muted small", text: this._t(d ? "ck_no_labels" : "ck_labels_wait") }),
+      this._el("div", { class: "lb-acts", style: "margin-top:10px" }, [
+        this._linkBtn(this._t("lb_open_labels") + " ↗", "/config/labels", "vb-btn small"),
+      ]),
+    ]));
+    // Speichern
+    const saveBtn = this._el("button", { class: "fd-open", text: this._t("ck_save"), attrs: { type: "button" } });
+    const scanBtn = this._el("button", { class: "vb-btn", text: this._t("ck_scan"), attrs: { type: "button" } });
+    scanBtn.hidden = true;
+    saveBtn.addEventListener("click", async () => {
+      saveBtn.disabled = true;
+      const ok = await this._saveSettings("checks", draft, status);
+      if (!ok) { saveBtn.disabled = false; return; }
+      this._checksDraft = null;
+      const lbNew = (this._labelsDraft || lbSaved).slice().sort();
+      if (lbNew.join("\n") !== lbSaved.join("\n")) {
+        const res = await this._ws({ type: "ha_percyta/set_ignore_labels", labels: lbNew });
+        saveBtn.disabled = false;
+        if (!res || res.error) { status.className = "set-status bad"; status.textContent = this._t("dlg_error") + this._errText(res || {}); return; }
+        this._labelsDraft = null;
+        status.textContent = "✓ " + this._t("ck_labels_saved");
+        this._refreshSoon(); // Labels geändert → HA Percyta scannt von selbst neu
+        return;
+      }
+      saveBtn.disabled = false;
+      this._labelsDraft = null;
+      scanBtn.hidden = false; status.textContent += " – " + this._t("ck_next_scan");
+    });
+    scanBtn.addEventListener("click", () => { scanBtn.disabled = true; this._refreshSoon(true); });
+    wrap.appendChild(this._el("div", { class: "fd-card set-card set-save" }, [saveBtn, scanBtn, status]));
     return wrap;
   }
 

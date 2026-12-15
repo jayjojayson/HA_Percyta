@@ -8,7 +8,7 @@
 
 <p align="center">
   <a href="https://hacs.xyz"><img src="https://img.shields.io/badge/HACS-custom-orange.svg" alt="HACS"></a>
-  <a href="https://github.com/jayjojayson/HA_Percyta/releases"><img src="https://img.shields.io/badge/version-1.2.9-blue.svg" alt="Version"></a>
+  <a href="https://github.com/jayjojayson/HA_Percyta/releases"><img src="https://img.shields.io/badge/version-1.3.0-blue.svg" alt="Version"></a>
   <a href="https://github.com/jayjojayson/HA_Percyta/actions/workflows/validate.yml"><img src="https://github.com/jayjojayson/HA_Percyta/actions/workflows/validate.yml/badge.svg" alt="Validate"></a>
   <a href="https://github.com/jayjojayson/HA_Percyta/releases"><img src="https://img.shields.io/github/downloads/jayjojayson/HA_Percyta/total.svg" alt="Downloads"></a>
   <a href="https://github.com/jayjojayson/HA_Percyta/blob/main/LICENSE"><img src="https://img.shields.io/github/license/jayjojayson/HA_Percyta.svg" alt="License"></a>
@@ -301,7 +301,8 @@ Options can be changed at any time via **Configure** on the integration.
     purpose: disable its integration entry in HA.
   - **Labels:** the Reports box explains it step by step under **“🏷️ Intended exceptions with labels”**: create a
     label in HA (e.g. *Seasonal*), assign it to the device, entity, area, automation or script, tick it there and
-    choose **“Save & rescan”** (same setting as *“Labels whose objects are not rated”* in the options). Entities,
+    choose **“Save & rescan”** (same setting as *“Labels whose objects are not rated”* in the options and the
+    **Labels** box under *Checks & exceptions*). Entities,
     devices, areas, automations and scripts with such a label create no findings (a label on the device or the area
     is enough). The Reports box says how many objects were not rated. The label filter lists all HA labels with the
     number of findings.
@@ -613,6 +614,68 @@ resource. Integrations that are set up cannot be removed here. After removing an
 Assistant; after removing a card, reload the browser window. You can reinstall anything via HACS at any time.
 The Marketplace, HACS and HA Percyta themselves are never offered. Each removal is logged.
 
+### 📊 Dashboard card & badge (v1.3.0)
+
+The care center on your dashboard: **HA Percyta care center** (`custom:ha-percyta-card`) and the badge
+**HA Percyta maintenance need** (`custom:ha-percyta-badge`) appear in the card picker – no resource, nothing to install.
+
+- Ring with the maintenance need, level, open tasks, progress and **biggest gain**.
+- Tiles with open tasks (or all areas) – a tap opens the matching place in HA Percyta.
+- Options in the visual editor: title, tiles (open tasks / all / none), “biggest gain”, **only show when there is
+  something to do**, compact.
+- Users who are not administrators see the value and the level (the panel itself is for administrators only).
+
+```yaml
+type: custom:ha-percyta-card
+tiles: open        # open | all | none
+show_top: true
+hide_when_clean: false
+compact: false
+```
+
+There is also a new sensor **HA Percyta Pflegebedarf** (maintenance need in %, with level and open tasks as
+attributes) – e.g. for automations. The maintenance need is now calculated in Home Assistant itself, so the trend
+is recorded with every scan, even without opening the panel.
+
+### 🤖 AI access (v1.3.0)
+
+HA Percyta offers its own API for AI assistants (needs Home Assistant 2026.11 or newer). Select **HA Percyta** in
+your assistant (OpenAI, Anthropic, Google, Ollama …) under *Control Home Assistant*, or in the **Model Context
+Protocol Server** integration for desktop apps such as ChatGPT Then you can ask things like *“What needs care in my
+home?”*, *“Where is light.kitchen used?”* or *“Which integrations have high-risk access?”*.
+
+You decide in **care center › Settings › AI access**:
+- **Off by default.** Without your permission the AI gets no tools at all.
+- **Read only** is the default. **Allow changes** additionally enables: start a scan, set finding status, reload an
+  integration, disable entities, clear the TTS cache.
+- Every tool has its own switch – also effective in the middle of a conversation.
+
+Always, whatever is set: secrets, API keys, token values and IP addresses are never given to an AI (only counts);
+signed-in administrators only (never voice assistants without a user); no deleting or removing through the AI;
+every call (and every refused attempt) is logged.
+
+### 🧪 Checks & exceptions (v1.3.0)
+
+**Care center › Settings › Checks & exceptions**: switch off checks you do not care about, and exclude **floors**, **areas**
+or **single objects** (entities, automations, devices, dashboards) – e.g. the Christmas lights. Entities that belong
+to an area only through their device are excluded too; a floor covers all of its areas – no labels needed. Anything switched off
+does not count towards the maintenance need and does not show up as a finding; its findings are not reported as
+“resolved”. Applies from the next scan.
+
+The **Labels** box on the same page shows all labels from Home Assistant – tick the ones whose objects should not be
+rated. It is the same setting as the label box in Reports and in the integration options; saving it starts a new scan.
+So you can set everything on one page.
+
+### 🆕 New checks (v1.3.0)
+
+- **Public files in www** – everything in `/config/www` can be fetched without login under `/local/…`. Sensitive
+  file types (configuration, data, logs, documents, keys) are flagged, files nothing refers to get a hint.
+  The Marketplace folder and folders of cards/themes are left out.
+- **Batteries almost empty** (below 20 %).
+- **Dashboards:** icons the frontend does not have, themes that do not exist, links to views or dashboards that do
+  not exist, visibility rules for removed users.
+- **Biggest gain:** below the ring the care center shows which area raises the value the most – with a button to it.
+
 > **Expected log entry when replacing:** the recorder writes *“Cannot migrate history for
 > entity_id … because the new entity_id is already in use”*. That is intended – it is exactly why
 > the new entity keeps writing into the existing history of the old ID.
@@ -632,7 +695,7 @@ See [CHANGELOG.md](docs/CHANGELOG.md) (German: [docs/CHANGELOG_de.md](docs/CHANG
 ## Note
 
 Scans only **read** – they do not change anything in your installation. Changes only happen
-through the action buttons (database tools, orphaned entities, token revocation, automations on/off, ESPHome build environment, TTS cache, uninstall via Marketplace/HACS),
+through the action buttons (database tools, orphaned entities, token revocation, automations on/off, ESPHome build environment, TTS cache, uninstall via Marketplace/HACS, and – only if you allow it – AI tools),
 and only when you start them yourself (with confirmation and, where it matters, a backup). HA Percyta stores its own data (risk overrides, finding status and
 history, “recently resolved”, comparison data for “new since last scan”, the action log).
 Reports are stored locally in the chosen output directory.

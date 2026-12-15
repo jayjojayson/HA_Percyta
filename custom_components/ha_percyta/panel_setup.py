@@ -14,6 +14,10 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from .automation_test import async_test_automation
 from .build_envs import BuildEnvError, async_esphome_info, async_esphome_job, async_esphome_start
 from .hacs_tools import HacsError, async_hacs_remove
+from .ai import AI_SUPPORTED, tool_catalog
+from .ai import API_ID as AI_API_ID
+from .care import care_summary
+from .findings import TYPE_SOURCES
 from .const import (
     APP_NAME,
     CONF_ALLOW_REVEAL,
@@ -52,6 +56,10 @@ from .const import (
     WS_TYPE_BUILD_ENV,
     WS_TYPE_TTS_CLEAR,
     WS_TYPE_HACS_REMOVE,
+    WS_TYPE_CARE_SUMMARY,
+    WS_TYPE_SETTINGS_GET,
+    WS_TYPE_SETTINGS_SET,
+    CARD_STATIC_URL,
     WS_TYPE_PENDING_CLEANUP,
     WS_TYPE_REGISTRY_REMOVE,
     WS_TYPE_REPORT,
@@ -651,6 +659,68 @@ def _register_ws(hass: HomeAssistant) -> None:
             await tools.async_log(user, "tts_clear", True, target="tts.clear_cache")
         connection.send_result(msg["id"], {"ok": True})
 
+    @websocket_api.websocket_command({vol.Required("type"): WS_TYPE_CARE_SUMMARY})
+    @websocket_api.async_response
+    async def ws_care_summary(hass, connection, msg):
+        """Pflege-Center für Card und Badge. Nicht-Admins bekommen nur Wert und Stufe."""
+        coordinator = _get_coordinator(hass)
+        data = getattr(coordinator, "data", None) if coordinator is not None else None
+        admin = bool(getattr(connection.user, "is_admin", False))
+        try:
+            out = care_summary(hass, data, full=admin)
+        except Exception as err:  # noqa: BLE001
+            _LOGGER.debug("Pflegebedarf nicht berechenbar: %s", err)
+            out = {"ready": False}
+        if admin and coordinator is not None:
+            out["history"] = list(getattr(coordinator, "care_history", []) or [])[-60:]
+        out["admin"] = admin
+        connection.send_result(msg["id"], out)
+
+    @websocket_api.websocket_command({vol.Required("type"): WS_TYPE_SETTINGS_GET})
+    @websocket_api.require_admin
+    @websocket_api.async_response
+    async def ws_settings_get(hass, connection, msg):
+        """Einstellungen (KI-Zugriff, Prüfungen) samt Werkzeug-Liste für die Panel-Seiten."""
+        settings = hass.data.get(DOMAIN, {}).get("_settings")
+        if settings is None:
+            connection.send_error(msg["id"], "not_ready", "HA Percyta ist nicht eingerichtet.")
+            return
+        await settings.async_ready()
+        connection.send_result(msg["id"], {
+            "settings": settings.data,
+            "ai_supported": AI_SUPPORTED,
+            "ai_tools": tool_catalog(),
+            "ai_selected_in": _llm_selected_in(hass),
+            "check_types": sorted(TYPE_SOURCES),
+        })
+
+    @websocket_api.websocket_command(
+        {
+            vol.Required("type"): WS_TYPE_SETTINGS_SET,
+            vol.Required("section"): vol.In(["ai", "checks"]),
+            vol.Required("values"): dict,
+        }
+    )
+    @websocket_api.require_admin
+    @websocket_api.async_response
+    async def ws_settings_set(hass, connection, msg):
+        """Einstellungen ändern (Werte werden geprüft und auf erlaubte Inhalte begrenzt)."""
+        user = getattr(connection.user, "name", None) or getattr(connection.user, "id", None)
+        settings = hass.data.get(DOMAIN, {}).get("_settings")
+        if settings is None:
+            connection.send_error(msg["id"], "not_ready", "HA Percyta ist nicht eingerichtet.")
+            return
+        before = dict(settings.data.get(msg["section"]) or {})
+        data = await settings.async_update(msg["section"], msg["values"])
+        after = data.get(msg["section"]) or {}
+        tools = _get_tools(hass)
+        if tools is not None:
+            changed = sorted(k for k in after if after.get(k) != before.get(k))
+            await tools.async_log(user, "settings_" + msg["section"], True, target=", ".join(changed) or None,
+                                  ai_enabled=after.get("enabled") if msg["section"] == "ai" else None,
+                                  ai_changes=after.get("allow_changes") if msg["section"] == "ai" else None)
+        connection.send_result(msg["id"], {"settings": data})
+
     @websocket_api.websocket_command(
         {
             vol.Required("type"): WS_TYPE_HACS_REMOVE,
@@ -679,7 +749,8 @@ def _register_ws(hass: HomeAssistant) -> None:
             hass.async_create_task(coordinator.async_request_refresh())
         connection.send_result(msg["id"], result)
 
-    for handler in (ws_scan_subscribe, ws_automation_test, ws_resolved_clear, ws_log_ack, ws_orphan_ok, ws_care_history, ws_build_env, ws_tts_clear, ws_hacs_remove):
+    for handler in (ws_scan_subscribe, ws_automation_test, ws_resolved_clear, ws_log_ack, ws_orphan_ok, ws_care_history, ws_build_env, ws_tts_clear, ws_hacs_remove,
+                    ws_care_summary, ws_settings_get, ws_settings_set):
         websocket_api.async_register_command(hass, handler)
 
     for handler in (ws_entity_disable, ws_entry_reload, ws_device_remove, ws_config_delete, ws_pending_cleanup):
@@ -695,6 +766,24 @@ def _register_ws(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_set_override)
     websocket_api.async_register_command(hass, ws_set_ignore_labels)
     hass.data.setdefault(DOMAIN, {})[_WS_FLAG] = True
+
+
+def _llm_selected_in(hass: HomeAssistant) -> list[str]:
+    """Wo die Schnittstelle „HA Percyta“ ausgewählt ist (KI-Assistenten, MCP-Server)."""
+    out: list[str] = []
+    for entry in hass.config_entries.async_entries():
+        sources = [(entry.title, entry.options), (entry.title, entry.data)]
+        for sub in (getattr(entry, "subentries", None) or {}).values():
+            sources.append((getattr(sub, "title", None) or entry.title, getattr(sub, "data", None) or {}))
+        for title, conf in sources:
+            apis = conf.get("llm_hass_api") if isinstance(conf, dict) or hasattr(conf, "get") else None
+            if isinstance(apis, str):
+                apis = [apis]
+            if isinstance(apis, (list, tuple)) and AI_API_ID in apis:
+                name = f"{title} ({entry.domain})" if title else entry.domain
+                if name not in out:
+                    out.append(name)
+    return out
 
 
 def _get_tools(hass: HomeAssistant) -> DbTools | None:
@@ -726,7 +815,8 @@ async def async_setup_frontend(hass: HomeAssistant) -> None:
 
     # Statische Ressourcen bereitstellen (Panel-Skript + Logo für die Überschrift) – nur einmal.
     domain_data = hass.data.setdefault(DOMAIN, {})
-    static_paths = [] if domain_data.get("_static_ok") else [(PANEL_STATIC_URL, js_path)]
+    card_path = os.path.join(os.path.dirname(__file__), "panel", "ha_percyta_card.js")
+    static_paths = [] if domain_data.get("_static_ok") else [(PANEL_STATIC_URL, js_path), (CARD_STATIC_URL, card_path)]
     if static_paths and os.path.isfile(logo_path):
         static_paths.append((PANEL_LOGO_URL, logo_path))
     if static_paths:
@@ -745,6 +835,19 @@ async def async_setup_frontend(hass: HomeAssistant) -> None:
                     pass
 
     domain_data["_static_ok"] = True
+
+    # Dashboard-Card + Badge: ohne Ressource in der Kartenauswahl (einmal je Start).
+    if not domain_data.get("_card_url"):
+        try:
+            cmtime = int(await hass.async_add_executor_job(os.path.getmtime, card_path))
+        except OSError:
+            cmtime = 0
+        card_url = f"{CARD_STATIC_URL}?v={VERSION}-{cmtime}"
+        try:
+            frontend.add_extra_js_url(hass, card_url)
+            domain_data["_card_url"] = card_url
+        except Exception:  # noqa: BLE001
+            _LOGGER.exception("HA Percyta: Dashboard-Card nicht bereitstellbar")
 
     # Panel nur registrieren, wenn noch nicht vorhanden.
     if PANEL_URL_PATH in hass.data.get("frontend_panels", {}):
@@ -773,3 +876,9 @@ def async_remove_frontend(hass: HomeAssistant) -> None:
     """Panel wieder aus der Seitenleiste entfernen."""
     if PANEL_URL_PATH in hass.data.get("frontend_panels", {}):
         frontend.async_remove_panel(hass, PANEL_URL_PATH)
+    card_url = hass.data.get(DOMAIN, {}).pop("_card_url", None)
+    if card_url:
+        try:
+            frontend.remove_extra_js_url(hass, card_url)
+        except Exception:  # noqa: BLE001
+            pass

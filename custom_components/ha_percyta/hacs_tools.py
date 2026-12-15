@@ -111,8 +111,48 @@ def _integration_used(hass: HomeAssistant, domain: str | None) -> tuple[bool | N
     return False, "not_loaded"
 
 
-def _scan_plugin_dir(path: str | None, config_dir: str, used_types: list[str]) -> dict[str, Any]:
-    """Elemente/Kartentypen aus den JS-Dateien einer Card, darin vorkommende genutzte Typen, Größe (im Executor)."""
+# Zwischenspeicher je JS-Datei: angemeldete Elemente und schon geprüfte Typen – unveränderte Dateien
+# (gleiche Größe und Änderungszeit) werden beim nächsten Scan nicht neu gelesen.
+_FILE_CACHE: dict[str, dict[str, Any]] = {}
+_FILE_CACHE_MAX = 3000
+
+
+def _file_info(fpath: str, size: int, mtime: int, used_types: list[str]) -> dict[str, Any]:
+    """Elemente, Registry-Typen und gefundene genutzte Typen einer JS-Datei (mit Zwischenspeicher)."""
+    key = (size, mtime)
+    entry = _FILE_CACHE.get(fpath)
+    if entry is None or entry["key"] != key:
+        entry = {"key": key, "names": None, "registry": None, "checked": {}}
+    missing = [t for t in used_types if t not in entry["checked"]]
+    if entry["names"] is None or missing:
+        try:
+            with open(fpath, encoding="utf-8", errors="ignore") as fh:
+                text = fh.read()
+        except OSError:
+            return {"names": set(), "registry": set(), "matched": set()}
+        if entry["names"] is None:
+            names: set[str] = set()
+            for pat in _ELEMENT_PATTERNS:
+                names.update(m.group(1) for m in pat.finditer(text))
+            entry["names"] = names
+            entry["registry"] = {m.group(1) for m in _REGISTRY_PATTERN.finditer(text)}
+        for t in missing:
+            # Erst der schnelle Textvergleich, die genaue Prüfung (Wortgrenzen) nur bei einem Treffer.
+            hit = t in text and re.search(r"(?<![a-z0-9_-])" + re.escape(t) + r"(?![a-z0-9_-])", text) is not None
+            entry["checked"][t] = hit
+        if len(_FILE_CACHE) >= _FILE_CACHE_MAX and fpath not in _FILE_CACHE:
+            _FILE_CACHE.clear()
+        _FILE_CACHE[fpath] = entry
+    return {"names": entry["names"], "registry": entry["registry"],
+            "matched": {t for t in used_types if entry["checked"].get(t)}}
+
+
+def _scan_plugin_dir(path: str | None, config_dir: str, used_types: list[str],
+                     stems: set[str] | None = None) -> dict[str, Any]:
+    """Elemente/Kartentypen aus den JS-Dateien einer Card, darin vorkommende genutzte Typen, Größe (im Executor).
+
+    Passt ein genutzter Typ schon zum Namen der Card, werden ihre Dateien nicht gelesen (nur die Größe bestimmt).
+    """
     out: dict[str, Any] = {"elements": [], "registry": [], "types": [], "matched": [], "bytes": None}
     if not path:
         return out
@@ -120,40 +160,42 @@ def _scan_plugin_dir(path: str | None, config_dir: str, used_types: list[str]) -
     base = os.path.realpath(os.path.join(config_dir, "www"))
     if not (real == base or real.startswith(base + os.sep)) or not os.path.isdir(real):
         return out
-    names: set[str] = set()
-    registry: set[str] = set()
-    matched: set[str] = set()
-    probes = [(t, re.compile(r"(?<![a-z0-9_-])" + re.escape(t) + r"(?![a-z0-9_-])")) for t in used_types]
+    js_files: list[tuple[str, int, int]] = []
     total = 0
     for root, _dirs, files in os.walk(real):
         for fname in files:
             fpath = os.path.join(root, fname)
             try:
-                size = os.path.getsize(fpath)
+                st = os.stat(fpath)
             except OSError:
                 continue
-            total += size
-            if not fname.endswith((".js", ".mjs")) or size > _MAX_JS_BYTES:
-                continue
-            try:
-                with open(fpath, encoding="utf-8", errors="ignore") as fh:
-                    text = fh.read()
-            except OSError:
-                continue
-            for pat in _ELEMENT_PATTERNS:
-                names.update(m.group(1) for m in pat.finditer(text))
-            registry.update(m.group(1) for m in _REGISTRY_PATTERN.finditer(text))
-            for t, rx in probes:
-                if t not in matched and rx.search(text):
-                    matched.add(t)
+            total += st.st_size
+            if fname.endswith((".js", ".mjs")) and st.st_size <= _MAX_JS_BYTES:
+                js_files.append((fpath, st.st_size, st.st_mtime_ns))
+    out["bytes"] = total
+    if stems and any(t == s or t.startswith(s + "-") for t in used_types for s in stems):
+        out["stem_hit"] = True
+        return out
+    names: set[str] = set()
+    registry: set[str] = set()
+    matched: set[str] = set()
+    for fpath, size, mtime in js_files:
+        info = _file_info(fpath, size, mtime, used_types)
+        names |= info["names"]
+        registry |= info["registry"]
+        matched |= info["matched"]
     skip = ("ha-", "hui-", "mwc-", "paper-", "app-")
     elements = sorted(n for n in names | registry if not n.startswith(skip))
     out["elements"] = elements
     out["registry"] = sorted(n for n in registry if not n.startswith(skip))
     out["types"] = sorted(n for n in elements if _TYPE_SUFFIX.search(n))
     out["matched"] = sorted(matched)
-    out["bytes"] = total
     return out
+
+
+def _scan_plugins(infos: list[dict[str, Any]], config_dir: str, used_types: list[str]) -> list[dict[str, Any]]:
+    """Alle Cards in einem Executor-Lauf."""
+    return [_scan_plugin_dir(info["local"], config_dir, used_types, _stems(info)) for info in infos]
 
 
 def _stems(info: dict[str, Any]) -> set[str]:
@@ -198,6 +240,8 @@ def _used_types(text: str) -> list[str]:
 def _plugin_used(scan: dict[str, Any], stems: set[str], used_types: list[str], text: str,
                  complete: bool) -> tuple[bool | None, str]:
     used = set(used_types)
+    if scan.get("stem_hit"):
+        return True, "found"
     for t in used_types:
         if any(t == s or t.startswith(s + "-") for s in stems):
             return True, "found"
@@ -236,6 +280,9 @@ async def async_collect_hacs(hass: HomeAssistant, dashboards: list[str], complet
     themes = hass.data.get("frontend_themes")
     text = await hass.async_add_executor_job(_usage_text, config_dir, dashboards, themes)
     used_types = _used_types(text)
+    plugins = [info for info in repos if info["category"] != "integration"]
+    scans = await hass.async_add_executor_job(_scan_plugins, plugins, config_dir, used_types) if plugins else []
+    scan_by_obj = {id(info): scan for info, scan in zip(plugins, scans)}
     items: list[dict[str, Any]] = []
     for info in repos:
         if info["category"] == "integration":
@@ -244,9 +291,9 @@ async def async_collect_hacs(hass: HomeAssistant, dashboards: list[str], complet
             used, reason = _integration_used(hass, info["domain"])
             item = {**info, "used": used, "reason": reason, "bytes": None, "elements": []}
         else:
-            scan = await hass.async_add_executor_job(_scan_plugin_dir, info["local"], config_dir, used_types)
+            scan = scan_by_obj.get(id(info)) or {}
             used, reason = _plugin_used(scan, _stems(info), used_types, text, complete)
-            item = {**info, "used": used, "reason": reason, "bytes": scan["bytes"], "elements": scan["elements"][:12]}
+            item = {**info, "used": used, "reason": reason, "bytes": scan.get("bytes"), "elements": (scan.get("elements") or [])[:12]}
         item.pop("local", None)
         item.pop("file_name", None)
         items.append(item)

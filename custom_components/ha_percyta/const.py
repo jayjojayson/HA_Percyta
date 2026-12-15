@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 DOMAIN = "ha_percyta"
-VERSION = "1.2.9"
+VERSION = "1.3.0"
 
 # Konfigurations-/Options-Keys
 CONF_OUTPUT_DIR = "output_dir"
@@ -96,6 +96,11 @@ WS_TYPE_BUILD_ENV = "ha_percyta/build_env"
 WS_TYPE_TTS_CLEAR = "ha_percyta/tts_clear"
 # Aus HACS installierte Integration/Card deinstallieren.
 WS_TYPE_HACS_REMOVE = "ha_percyta/hacs_remove"
+# v1.3.0: Pflege-Center für Card/Badge (auch Nicht-Admins: Wert + Stufe), Einstellungen (KI-Zugriff, Prüfungen)
+WS_TYPE_CARE_SUMMARY = "ha_percyta/care_summary"
+WS_TYPE_SETTINGS_GET = "ha_percyta/settings_get"
+WS_TYPE_SETTINGS_SET = "ha_percyta/settings_set"
+CARD_STATIC_URL = "/ha_percyta_static/ha_percyta_card.js"
 CARE_HISTORY_MAX = 120
 # Höchstzahl gemerkter „gewollter“ Datenleichen.
 ORPHAN_OK_MAX = 2000

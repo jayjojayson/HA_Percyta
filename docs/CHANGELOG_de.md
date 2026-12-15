@@ -3,6 +3,28 @@
 Alle wichtigen Änderungen an **HA Percyta**. English version: [CHANGELOG.md](CHANGELOG.md).
 Ältere Versionen: siehe [GitHub-Releases](https://github.com/jayjojayson/HA_Percyta/releases).
 
+## v1.3.0
+
+### ✨ Neu
+- **Dashboard-Card & Badge:** *HA Percyta Pflege-Center* (`custom:ha-percyta-card`) und *HA Percyta Pflegebedarf* (`custom:ha-percyta-badge`) stehen ohne Ressource in der Kartenauswahl. Ring, Stufe, offene Aufgaben, Fortschritt, „Das bringt am meisten“ und Kacheln – ein Tipp öffnet die passende Stelle in HA Percyta. Optionen: Titel, Kacheln (offen/alle/keine), Das bringt am meisten, nur einblenden, wenn es etwas zu tun gibt, kompakt. Benutzer ohne Admin-Rechte sehen Wert und Stufe.
+- **KI-Zugriff:** HA Percyta meldet eine eigene Schnittstelle für KI-Assistenten und den MCP-Server von Home Assistant an (ab Home Assistant 2026.11). Standardmäßig aus und nur lesend; Änderungen (Scan starten, Befund-Status, Integration neu laden, Entitäten deaktivieren, TTS-Cache leeren) nur mit „Änderungen erlauben“; jedes Werkzeug lässt sich abschalten. Nie Secrets, API-Keys, Token-Werte oder IP-Adressen; nur Admins; kein Löschen; jeder Aufruf und jeder abgewiesene Versuch steht im Protokoll. Neue Seite *Pflege-Center › Einstellungen › KI-Zugriff* – sie zeigt auch, wo HA Percyta ausgewählt ist.
+- **Prüfungen & Ausnahmen:** einzelne Prüfungen abschalten und Etagen, Bereiche oder einzelne Objekte (Entitäten, Automationen, Geräte, Dashboards) ausnehmen – ganz ohne Labels; Entitäten, die nur über ihr Gerät in einem Bereich stecken, sind mit ausgenommen ([#1](https://github.com/jayjojayson/HA_Percyta/issues/1)). Ausgenommenes zählt nicht und gilt nicht als „behoben“. Die Labels zum Ignorieren lassen sich auf derselben Seite einstellen (Box **Labels**, dieselbe Einstellung wie unter Reports und in den Optionen) – so ist alles an einem Ort.
+- **Neue Prüfungen:** öffentliche Dateien in `/config/www` (heikle Dateitypen und ungenutzte Dateien), fast leere Batterien, Dashboards mit Icons/Themes, die es nicht gibt, Links auf fehlende Ansichten/Dashboards und Sichtbarkeits-Regeln für gelöschte Benutzer.
+- **Das bringt am meisten:** Das Pflege-Center (und seine Vorschau auf der Hauptseite) zeigt, welcher Bereich den Pflegebedarf am stärksten erhöht – mit Button dorthin.
+- **Sensor „HA Percyta Pflegebedarf“** (in %, Attribute: Stufe, offene Aufgaben, Fortschritt, Das bringt am meisten).
+
+### 🐞 Fehlerbehebungen
+- **Ungenutzte Blueprints:** Alle Blueprints wurden als ungenutzt gemeldet ([#5](https://github.com/jayjojayson/HA_Percyta/issues/5)). Bei Automationen und Skripten aus einem Blueprint speichert Home Assistant die fertig eingesetzte Konfiguration – der Verweis auf den Blueprint liegt getrennt davon. HA Percyta liest ihn jetzt genau wie Home Assistant („in Verwendung“ unter Einstellungen › Blueprints): Ausgeschaltete und nicht ladbare Automationen zählen als Nutzer, Template-Blueprints werden mit den Template-Entitäten abgeglichen und Blueprint-Arten, die HA Percyta nicht prüfen kann, werden nicht mehr gemeldet. Die Prüfung „Trigger-ID gibt es nicht“ überspringt Blueprint-Automationen wieder (deren Inneres lässt sich nicht bearbeiten).
+
+### 🔧 Verbesserungen
+- Der Pflegebedarf wird jetzt in Home Assistant berechnet (gleiche Formel wie im Panel); der Verlauf wird bei jedem Scan festgehalten, auch ohne geöffnetes Panel.
+- **Schnellere Marketplace-Prüfung:** Card-Dateien werden nur noch geöffnet, wenn der Name der Card nicht schon zu einem genutzten Kartentyp passt – mit schnellem Textvergleich vorab; unveränderte Dateien merkt sich HA Percyta bis zum nächsten Neustart. (War für 1.2.9 angekündigt, ist aber erst in 1.3.0 enthalten.)
+- Sprungadressen für das Panel: `/ha_percyta_report#care`, `#care:<Kachel>`, `#report:<Box>`, `#ai`, `#checks`.
+
+### ⚠️ Hinweise
+- **Nach dem Update Home Assistant neu starten** und das Browser-Fenster neu laden.
+- Die KI-Anbindung braucht Home Assistant 2026.11 oder neuer; alles andere läuft auf älteren Versionen wie bisher.
+
 ## v1.2.9
 
 ### 🎨 Design
@@ -34,7 +56,7 @@ Ein frischerer, modernerer Look – die Farbe einer Kachel oder Zeile zeigt jetz
 ### 🐞 Fehlerbehebungen
 - Der Hinweis *Daten werden aktualisiert …* in der Kopfzeile war auf einer blauen Kopfzeile kaum lesbar – er nutzt jetzt die Textfarbe der Kopfzeile.
 - **Erster Scan nach dem Start früher:** Der erste Scan läuft jetzt rund 60 Sekunden nach dem Start von Home Assistant im Hintergrund (bisher 2 Minuten) – weiterhin erst, wenn Home Assistant vollständig gestartet ist, und früher, sobald du HA Percyta öffnest. Der Start von Home Assistant selbst wird dadurch nicht langsamer.
-- **Schnellerer Scan:** Die Apps werden jetzt gleichzeitig statt nacheinander abgefragt (bei vielen Apps spart das deutlich Zeit). Die Auswertung der Marketplace-Cards öffnet nur noch Dateien, wenn es nötig ist, und merkt sich unveränderte Dateien bis zum nächsten Scan.
+- **Schnellerer Scan:** Die Apps werden jetzt gleichzeitig statt nacheinander abgefragt (bei vielen Apps spart das deutlich Zeit).
 
 ### ⚠️ Hinweise
 - **Nach dem Update Home Assistant neu starten** und das Browser-Fenster neu laden.

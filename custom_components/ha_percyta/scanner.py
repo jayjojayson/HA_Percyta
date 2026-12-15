@@ -27,7 +27,8 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .build_envs import collect_build_envs
-from .hacs_tools import async_collect_hacs
+from .hacs_tools import _usage_text, async_collect_hacs
+from .extra_checks import dashboard_checks, load_mdi_names, scan_www
 from .const import (
     DATAFLOW_TAGS,
     DB_ORPHANS_MAX,
@@ -117,6 +118,7 @@ HELPER_DOMAINS = (
     "schedule",
 )
 MAX_UPDATES = 50  # max. Anzahl gelisteter Updates
+_MDI_NAMES: set[str] | None = None  # MDI-Icon-Namen des Frontends (einmal je Start geladen)
 ADDON_PARALLEL = 6  # gleichzeitige Supervisor-Abfragen je App (Details + CPU/RAM)
 MAX_DOMAINS = 25  # max. Anzahl gelisteter Entitäts-Domains
 MAX_DISABLED_ROWS = 200  # max. Zeilen "deaktiviert nach Integration"
@@ -318,11 +320,13 @@ class HAPercytaScanner:
         include_storage: bool = True,
         overrides: dict[str, str] | None = None,
         ignore_labels: list[str] | None = None,
+        checks: dict[str, Any] | None = None,
         progress: Callable[[str], None] | None = None,
     ) -> None:
         self.hass = hass
         self._progress_cb = progress
         self.ignore_labels = list(ignore_labels or [])
+        self.checks = dict(checks or {})
         self.include_addons = include_addons
         self.include_secrets = include_secrets
         self.include_errors = include_errors
@@ -386,6 +390,9 @@ class HAPercytaScanner:
         except Exception as err:  # noqa: BLE001
             _LOGGER.debug("HACS nicht auswertbar: %s", err)
             hacs_info = {"available": False, "items": [], "unused": 0}
+
+        # v1.3.0: öffentliche Dateien in /config/www und Prüfungen in Dashboards (Icons, Themes, Navigation, Benutzer).
+        www_files, dash_checks = await self._extra_checks(config_refs)
 
         # Build-Umgebungen von ESPHome und Tessera (Größe der Daten-Ordner).
         try:
@@ -497,12 +504,15 @@ class HAPercytaScanner:
             },
         }
 
+        result["www_files"] = getattr(self, "_www_files", None)
+        result["dashboard_checks"] = getattr(self, "_dash_checks", None)
+
         # Befunde ableiten (eigene Auswertung; Fehler hier dürfen den Scan nie stoppen).
         self._step("findings")
         try:
             meta: dict[str, Any] = {}
             findings, evaluated = build_findings(
-                self.hass, result, ignore_labels=self.ignore_labels, meta=meta
+                self.hass, result, ignore_labels=self.ignore_labels, meta=meta, checks=self.checks
             )
         except Exception as err:  # noqa: BLE001
             _LOGGER.debug("Befunde nicht ermittelbar: %s", err)
@@ -511,6 +521,39 @@ class HAPercytaScanner:
         result["findings_meta"] = meta
         result["findings_evaluated"] = evaluated
         return result
+
+    async def _extra_checks(self, config_refs: dict[str, Any]) -> tuple[dict[str, Any] | None, dict[str, Any] | None]:
+        """Öffentliche Dateien in www und Dashboard-Prüfungen (Fehler stoppen den Scan nie)."""
+        cfg_dir = self.hass.config.config_dir
+        themes = self.hass.data.get("frontend_themes") or {}
+        www = None
+        try:
+            text = await self.hass.async_add_executor_job(
+                _usage_text, cfg_dir, list(getattr(self, "_dash_texts", None) or []), themes)
+            www = await self.hass.async_add_executor_job(scan_www, cfg_dir, text)
+        except Exception as err:  # noqa: BLE001
+            _LOGGER.debug("www nicht prüfbar: %s", err)
+        checks = None
+        if config_refs.get("dashboards") is not None:
+            try:
+                global _MDI_NAMES  # noqa: PLW0603 – einmal je Start laden (≈ 0,5 MB)
+                if _MDI_NAMES is None:
+                    _MDI_NAMES = await self.hass.async_add_executor_job(load_mdi_names) or set()
+                try:
+                    users = {u.id for u in await self.hass.auth.async_get_users()}
+                except Exception:  # noqa: BLE001
+                    users = None
+                checks = dashboard_checks(
+                    [d for d in getattr(self, "_dash_cfgs", None) or [] if not (d.get("cfg") or {}).get("strategy")],
+                    mdi=_MDI_NAMES or None, themes=set(themes.keys()) if isinstance(themes, dict) else set(),
+                    user_ids=users, panels=set((self.hass.data.get("frontend_panels") or {}).keys()),
+                )
+            except Exception as err:  # noqa: BLE001
+                _LOGGER.debug("Dashboard-Prüfungen nicht möglich: %s", err)
+                checks = None
+        self._www_files = www
+        self._dash_checks = checks
+        return www, checks
 
     # ------------------------------------------------------------------ #
     # Integrationen
@@ -1319,6 +1362,7 @@ class HAPercytaScanner:
         out: dict[str, Any] = {"dashboards": None, "resources": None, "energy": None}
         # Für „ungenutzte Cards aus HACS“: alle Dashboard-Konfigurationen als Text.
         self._dash_texts = []
+        self._dash_cfgs = []
         self._dash_complete = True
         lovelace = self.hass.data.get("lovelace")
         if lovelace is not None:
@@ -1345,6 +1389,8 @@ class HAPercytaScanner:
                         continue
                     meta = getattr(dash, "config", None) or {}
                     url_path = getattr(dash, "url_path", None) or key or "lovelace"
+                    self._dash_cfgs.append({"id": str(url_path), "cfg": cfg,
+                                            "title": str((meta.get("title") if isinstance(meta, Mapping) else None) or cfg.get("title") or url_path)})
                     found.append({
                         "id": str(url_path),
                         "title": str((meta.get("title") if isinstance(meta, Mapping) else None) or cfg.get("title") or url_path),

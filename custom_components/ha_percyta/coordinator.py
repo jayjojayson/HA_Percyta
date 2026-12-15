@@ -17,6 +17,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
+from .care import care_summary
 from .const import (
     CARE_HISTORY_MAX,
     CONF_ALLOW_REVEAL,
@@ -555,7 +556,16 @@ class HAPercytaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         for f in open_f:
             by_cat[f["category"]] = by_cat.get(f["category"], 0) + 1
         counts["findings_by_category"] = by_cat
+        # Pflegebedarf (Sensor, Dashboard-Card, KI) – nach jeder Änderung am Befund-Status neu.
+        try:
+            data["care"] = care_summary(self.hass, data, full=True)
+        except Exception as err:  # noqa: BLE001
+            _LOGGER.debug("Pflegebedarf nicht berechenbar: %s", err)
         return changed
+
+    def _checks_settings(self) -> dict[str, Any]:
+        settings = (self.hass.data.get(DOMAIN) or {}).get("_settings")
+        return dict(getattr(settings, "checks", None) or {})
 
     # ------------------------------------------------------------------ #
     # Log-Fehler quittieren (wie Befunde; kommt der Fehler wieder, ist er wieder offen)
@@ -842,6 +852,7 @@ class HAPercytaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             ),
             overrides=self.overrides,
             ignore_labels=options.get(CONF_IGNORE_LABELS) or [],
+            checks=self._checks_settings(),
             progress=self._scan_step,
         )
 
@@ -866,8 +877,20 @@ class HAPercytaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         # Befund-Status (bekannt/zurückgestellt/ausgeblendet) auflegen, Behobenes vermerken.
         acks_changed = self._apply_log_acks(data)
         self._apply_orphan_ok(data)
+        # Durch Ausnahmen ganz weggefallene Befunde gelten nicht als „behoben“.
+        excepted = list(((data.get("findings_meta") or {}).get("excepted_ids")) or [])
+        if excepted:
+            data["findings_suppressed"] = list(data.get("findings_suppressed") or []) + excepted
         if self._apply_finding_states(data, track=True) or acks_changed:
             await self._save_finding_states()
+
+        # Pflegebedarf im Verlauf festhalten (je Scan einmal) – auch ohne geöffnetes Panel.
+        care = data.get("care") or {}
+        if care.get("ready") and data.get("generated_at"):
+            try:
+                await self.async_care_history({"t": str(data["generated_at"]), "s": care.get("score")})
+            except Exception as err:  # noqa: BLE001
+                _LOGGER.debug("Pflegebedarf nicht im Verlauf speicherbar: %s", err)
 
         if self._write_report:
             try:
