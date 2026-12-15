@@ -16,6 +16,8 @@ Older versions: see the [GitHub releases](https://github.com/jayjojayson/HA_Perc
 ### 🐞 Fixes
 - **Unused blueprints:** all blueprints were reported as unused ([#5](https://github.com/jayjojayson/HA_Percyta/issues/5)). For automations and scripts based on a blueprint, Home Assistant stores the filled-in configuration – the reference to the blueprint is kept separately. HA Percyta now reads it exactly like Home Assistant (“in use” under Settings › Blueprints): automations that are turned off or cannot be loaded count as users too, template blueprints are checked against template entities, and blueprint types HA Percyta cannot check are no longer reported. The check “trigger ID does not exist” now skips blueprint automations again (their inside cannot be edited).
 
+- **Copy buttons** (IDs, links, error messages, MCP address) now also work when Home Assistant is opened via `http://` without HTTPS – the browser blocks the modern clipboard there, HA Percyta now uses the classic way like the HA frontend.
+
 ### 🔧 Improvements
 - The maintenance need is now calculated in Home Assistant (same formula as the panel); the trend is recorded with every scan, also without opening the panel.
 - **Faster Marketplace check:** card files are only opened when the card name does not already match a used card type, with a quick text check first; unchanged files are remembered until the next restart. (Announced for 1.2.9, but it only made it into 1.3.0.)

@@ -16,6 +16,8 @@ Alle wichtigen Änderungen an **HA Percyta**. English version: [CHANGELOG.md](CH
 ### 🐞 Fehlerbehebungen
 - **Ungenutzte Blueprints:** Alle Blueprints wurden als ungenutzt gemeldet ([#5](https://github.com/jayjojayson/HA_Percyta/issues/5)). Bei Automationen und Skripten aus einem Blueprint speichert Home Assistant die fertig eingesetzte Konfiguration – der Verweis auf den Blueprint liegt getrennt davon. HA Percyta liest ihn jetzt genau wie Home Assistant („in Verwendung“ unter Einstellungen › Blueprints): Ausgeschaltete und nicht ladbare Automationen zählen als Nutzer, Template-Blueprints werden mit den Template-Entitäten abgeglichen und Blueprint-Arten, die HA Percyta nicht prüfen kann, werden nicht mehr gemeldet. Die Prüfung „Trigger-ID gibt es nicht“ überspringt Blueprint-Automationen wieder (deren Inneres lässt sich nicht bearbeiten).
 
+- **Kopieren-Knöpfe** (IDs, Links, Fehlermeldungen, MCP-Adresse) funktionieren jetzt auch, wenn Home Assistant über `http://` ohne HTTPS geöffnet wird – dort sperrt der Browser die moderne Zwischenablage, HA Percyta nutzt dann den klassischen Weg wie das HA-Frontend.
+
 ### 🔧 Verbesserungen
 - Der Pflegebedarf wird jetzt in Home Assistant berechnet (gleiche Formel wie im Panel); der Verlauf wird bei jedem Scan festgehalten, auch ohne geöffnetes Panel.
 - **Schnellere Marketplace-Prüfung:** Card-Dateien werden nur noch geöffnet, wenn der Name der Card nicht schon zu einem genutzten Kartentyp passt – mit schnellem Textvergleich vorab; unveränderte Dateien merkt sich HA Percyta bis zum nächsten Neustart. (War für 1.2.9 angekündigt, ist aber erst in 1.3.0 enthalten.)

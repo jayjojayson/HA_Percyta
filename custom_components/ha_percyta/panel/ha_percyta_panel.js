@@ -1655,7 +1655,7 @@ const V13 = {
     ai_mcp_sel: "MCP-Server eingerichtet – HA Percyta ist für die Hauptadresse /api/mcp ausgewählt.",
     ai_mcp_not: "MCP-Server eingerichtet – auf der Hauptadresse /api/mcp ist HA Percyta nicht freigegeben. Nutze die eigene Adresse unten oder gib in den Optionen des MCP-Servers alle KI-Werkzeuge bzw. HA Percyta frei.",
     ai_mcp_ro: "Die Hauptadresse steht im MCP-Server auf „Nur lesen“ – ändernde Werkzeuge von HA Percyta gibt es dort nicht. Für die eigene Adresse gilt nur die Einstellung hier.",
-    ai_mcp_own: "Eigene Adresse nur mit den Werkzeugen von HA Percyta:", ai_mcp_copy: "Kopieren", ai_mcp_copied: "Kopiert ✓",
+    ai_mcp_own: "Eigene Adresse nur mit den Werkzeugen von HA Percyta:", ai_mcp_copy: "Kopieren", ai_mcp_copied: "Kopiert ✓", ai_mcp_copy_fail: "Markiert – Strg/Cmd+C",
     ai_mcp_own_h: "Nur für Administratoren. Wie du dein Programm verbindest und anmeldest, steht in der Anleitung des MCP-Servers.",
     ai_mcp_docs: "Anleitung MCP-Server", ai_conv_open: "Geräte & Dienste öffnen", ai_mcp_open: "MCP-Server öffnen",
     ai_conv_t: "KI-Assistent in Home Assistant (Assist)",
@@ -1738,7 +1738,7 @@ const V13 = {
     ai_mcp_sel: "MCP server set up – HA Percyta is selected for the main address /api/mcp.",
     ai_mcp_not: "MCP server set up – HA Percyta is not exposed on the main address /api/mcp. Use its own address below, or expose all AI tools or HA Percyta in the MCP server options.",
     ai_mcp_ro: "The main address is set to “Read-only” in the MCP server – HA Percyta's changing tools are not available there. For its own address only the setting here applies.",
-    ai_mcp_own: "Own address with only HA Percyta's tools:", ai_mcp_copy: "Copy", ai_mcp_copied: "Copied ✓",
+    ai_mcp_own: "Own address with only HA Percyta's tools:", ai_mcp_copy: "Copy", ai_mcp_copied: "Copied ✓", ai_mcp_copy_fail: "Selected – Ctrl/Cmd+C",
     ai_mcp_own_h: "Administrators only. How to connect and sign in your program is described in the MCP server documentation.",
     ai_mcp_docs: "MCP server docs", ai_conv_open: "Open devices & services", ai_mcp_open: "Open MCP server",
     ai_conv_t: "AI assistant in Home Assistant (Assist)",
@@ -3876,7 +3876,7 @@ class HaPercytaPanel extends HTMLElement {
     navX.forEach((x) => items.push(x));
     items.push({ sep: "" });
     items.push({ icon: "📋", label: this._t(entity ? "lm_copy_id" : "lm_copy"), fn: () => {
-      try { navigator.clipboard.writeText(entity || abs); } catch (e) {}
+      this._copyText(entity || abs);
     } });
     const menu = this._el("div", { class: "link-menu", attrs: { role: "menu" } }, [
       this._el("div", { class: "lm-head mono", text: entity || path, attrs: { title: abs } }),
@@ -3942,6 +3942,30 @@ class HaPercytaPanel extends HTMLElement {
     this.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId }, bubbles: true, composed: true }));
   }
 
+  // In die Zwischenablage kopieren. navigator.clipboard gibt es nur über HTTPS bzw. localhost –
+  // wird Home Assistant per http:// geöffnet, hilft der klassische Weg über ein Textfeld (wie im HA-Frontend).
+  async _copyText(text) {
+    const str = String(text == null ? "" : text);
+    try {
+      if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(str); return true; }
+    } catch (e) { /* weiter mit dem klassischen Weg */ }
+    let ta = null;
+    try {
+      ta = document.createElement("textarea");
+      ta.value = str;
+      ta.setAttribute("readonly", "");
+      ta.style.cssText = "position:fixed;top:0;left:0;width:1px;height:1px;padding:0;border:0;opacity:0;";
+      document.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, str.length);
+      return !!document.execCommand("copy");
+    } catch (e) {
+      return false;
+    } finally {
+      if (ta) ta.remove();
+    }
+  }
+
   _copyBtn(text) {
     const b = this._el("button", { class: "copy-btn", attrs: { type: "button", title: this._t("copy_id"), "aria-label": this._t("copy_id") } });
     const icon = () => (window.customElements && customElements.get("ha-icon")
@@ -3952,7 +3976,7 @@ class HaPercytaPanel extends HTMLElement {
       e.preventDefault();
       e.stopPropagation();
       try {
-        await navigator.clipboard.writeText(text);
+        if (!(await this._copyText(text))) throw new Error("copy");
         b.classList.add("ok");
         b.replaceChildren(this._el("span", { text: "✓" }));
         setTimeout(() => { b.classList.remove("ok"); b.replaceChildren(icon()); }, 1500);
@@ -9133,12 +9157,18 @@ class HaPercytaPanel extends HTMLElement {
     if (mcp.own_url) {
       const url = `${window.location.origin}/api/mcp/${mcp.api_id || "ha_percyta"}`;
       const copy = this._el("button", { class: "vb-btn small", text: this._t("ai_mcp_copy"), attrs: { type: "button" } });
+      const code = this._el("code", { class: "mono", text: url });
       copy.addEventListener("click", async () => {
-        try { await navigator.clipboard.writeText(url); copy.textContent = this._t("ai_mcp_copied"); } catch (e) { copy.textContent = "⚠️"; }
-        setTimeout(() => { copy.textContent = this._t("ai_mcp_copy"); }, 2000);
+        if (await this._copyText(url)) copy.textContent = this._t("ai_mcp_copied");
+        else {
+          // Kopieren nicht erlaubt → Adresse markieren, dann reicht Strg/Cmd+C
+          copy.textContent = this._t("ai_mcp_copy_fail");
+          try { const r = document.createRange(); r.selectNodeContents(code); const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r); } catch (e) {}
+        }
+        setTimeout(() => { copy.textContent = this._t("ai_mcp_copy"); }, 2500);
       });
       mcpNodes.push(this._el("div", { class: "small set-p", text: this._t("ai_mcp_own") }),
-        this._el("div", { class: "set-url" }, [this._el("code", { class: "mono", text: url }), copy]),
+        this._el("div", { class: "set-url" }, [code, copy]),
         this._el("div", { class: "muted small set-p", text: this._t("ai_mcp_own_h") }));
     }
     mcpNodes.push(this._el("div", { class: "lb-acts set-p" }, [
@@ -9906,7 +9936,8 @@ class HaPercytaPanel extends HTMLElement {
     const btns = [];
     const mk = (label, fn, cls) => { const b = this._el("button", { class: cls || "vb-btn", text: label, attrs: { type: "button" } }); b.addEventListener("click", fn); btns.push(b); return b; };
     const copy = mk(this._t("er_copy"), async () => {
-      try { await navigator.clipboard.writeText(`${e.source || ""}: ${e.message || ""}${e.exception ? "\n" + e.exception : ""}`); copy.textContent = this._t("er_copied"); } catch (err) { copy.textContent = "⚠️"; }
+      const ok = await this._copyText(`${e.source || ""}: ${e.message || ""}${e.exception ? "\n" + e.exception : ""}`);
+      copy.textContent = ok ? this._t("er_copied") : "⚠️";
     });
     if (dg.domain) btns.push(this._linkBtn(this._t("er_open_int"), "/config/integrations/integration/" + dg.domain, "vb-btn", () => this._closeModal()));
     if (dg.entries.length) {
