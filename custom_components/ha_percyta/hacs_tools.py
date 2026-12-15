@@ -238,8 +238,13 @@ def _used_types(text: str) -> list[str]:
 
 
 def _plugin_used(scan: dict[str, Any], stems: set[str], used_types: list[str], text: str,
-                 complete: bool) -> tuple[bool | None, str]:
+                 complete: bool, icon_lib: dict[str, Any] | None = None,
+                 icons_used: set[str] | None = None) -> tuple[bool | None, str]:
     used = set(used_types)
+    # Icon-Bibliothek (v1.3.0): genutzt, sobald ein Icon mit ihrem Kürzel in einem Dashboard oder an einer Entität steht.
+    lib_prefixes = set((icon_lib or {}).get("prefixes") or [])
+    if icon_lib is not None and lib_prefixes & (icons_used or set()):
+        return True, "icons_used"
     if scan.get("stem_hit"):
         return True, "found"
     for t in used_types:
@@ -257,14 +262,25 @@ def _plugin_used(scan: dict[str, Any], stems: set[str], used_types: list[str], t
         # Kein eigener Eintrag (z. B. minifiziert oder Erweiterung): ein genutzter Typ steht im Code.
         return True, "found"
     elif not scan.get("types"):
+        if icon_lib is not None:
+            # Icon-Bibliothek ohne Karten: mit bekanntem Kürzel ungenutzt, sonst unklar.
+            if not lib_prefixes:
+                return None, "icon_lib"
+            return (False, "icons_not_used") if complete else (None, "dash_incomplete")
         return None, "no_elements"
     if not complete:
         return None, "dash_incomplete"
     return False, "not_found"
 
 
-async def async_collect_hacs(hass: HomeAssistant, dashboards: list[str], complete: bool) -> dict[str, Any]:
-    """Aus HACS installierte Integrationen und Cards mit Nutzung (für den Scan)."""
+async def async_collect_hacs(hass: HomeAssistant, dashboards: list[str], complete: bool,
+                             icons: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Aus HACS installierte Integrationen und Cards mit Nutzung (für den Scan).
+
+    ``icons`` (v1.3.0): {"used": {Kürzel}, "libs": [{"source", "prefixes"}]} – Icon-Bibliotheken je Marketplace-Ordner.
+    """
+    icons_used = set((icons or {}).get("used") or [])
+    libs_by_dir = {str(lib.get("source")): lib for lib in (icons or {}).get("libs") or []}
     hacs, source = _source(hass)
     if hacs is None:
         return {"available": False, "source": None, "items": [], "unused": 0}
@@ -292,8 +308,12 @@ async def async_collect_hacs(hass: HomeAssistant, dashboards: list[str], complet
             item = {**info, "used": used, "reason": reason, "bytes": None, "elements": []}
         else:
             scan = scan_by_obj.get(id(info)) or {}
-            used, reason = _plugin_used(scan, _stems(info), used_types, text, complete)
+            lib = libs_by_dir.get(os.path.basename(str(info.get("local") or "").rstrip("/\\"))) if info.get("local") else None
+            used, reason = _plugin_used(scan, _stems(info), used_types, text, complete, lib, icons_used)
             item = {**info, "used": used, "reason": reason, "bytes": scan.get("bytes"), "elements": (scan.get("elements") or [])[:12]}
+            if lib is not None:
+                item["icon_lib"] = True
+                item["icon_prefixes"] = list(lib.get("prefixes") or [])[:10]
         item.pop("local", None)
         item.pop("file_name", None)
         items.append(item)

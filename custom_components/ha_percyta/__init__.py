@@ -19,7 +19,7 @@ from homeassistant.helpers.start import async_at_started
 
 from .const import CONF_IGNORE_LABELS, DOMAIN, FIRST_SCAN_DELAY, SERVICE_EXPORT, SERVICE_SCAN
 from .coordinator import HAPercytaCoordinator
-from .ai import async_setup_ai
+from .ai import async_guard_ai, async_setup_ai
 from .panel_setup import _get_tools, async_remove_frontend, async_setup_frontend
 from .settings import PercytaSettings
 from .report import generate_report
@@ -159,6 +159,7 @@ def _register_services(hass: HomeAssistant) -> None:
         return
 
     async def handle_scan(call: ServiceCall) -> dict:
+        await async_guard_ai(hass, call.context, "scan", f"{DOMAIN}.{SERVICE_SCAN}")
         coordinator = _get_coordinator(hass)
         if coordinator is None:
             return {"error": "HA Percyta ist nicht eingerichtet."}
@@ -170,6 +171,7 @@ def _register_services(hass: HomeAssistant) -> None:
         }
 
     async def handle_export(call: ServiceCall) -> dict:
+        await async_guard_ai(hass, call.context, "export", f"{DOMAIN}.{SERVICE_EXPORT}")
         coordinator = _get_coordinator(hass)
         if coordinator is None or not coordinator.data:
             return {"error": "Noch keine Scan-Daten vorhanden. Erst 'scan' ausführen."}

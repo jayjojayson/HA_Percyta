@@ -225,7 +225,7 @@ const TYPE_ICON = {
   disk_high: "🖴", db_hotspot: "🗄️", updates_available: "⬆️",
   dashboard_refs: "🖼️", dashboard_resources: "📦", energy_refs: "⚡", area_sensor_refs: "🌡️",
   empty_areas: "🏠", empty_floors: "🏢", unused_labels: "🏷️", unused_blueprints: "📘",
-  public_www_files: "🌐", low_batteries: "🪫", dashboard_icons: "🖼️", dashboard_themes: "🎨", dashboard_navigation: "🧭", removed_users: "👤",
+  public_www_files: "🌐", low_batteries: "🪫", dashboard_icons: "🖼️", missing_icon_libs: "🔣", dashboard_themes: "🎨", dashboard_navigation: "🧭", removed_users: "👤",
 };
 // v1.3.0: Prüfungen nach Bereich (Seite „Prüfungen & Ausnahmen“).
 const CHECK_GROUPS = [
@@ -234,7 +234,7 @@ const CHECK_GROUPS = [
   ["automations", ["automation_invalid", "automation_errors", "automation_skipped", "automation_refs", "automations_off", "unused_automation", "unused_script"]],
   ["orphans", ["orphaned_entities", "orphaned_devices", "db_orphans"]],
   ["storage", ["disk_high", "db_hotspot", "updates_available", "low_batteries"]],
-  ["config", ["dashboard_refs", "dashboard_resources", "dashboard_icons", "dashboard_themes", "dashboard_navigation", "removed_users",
+  ["config", ["dashboard_refs", "dashboard_resources", "dashboard_icons", "missing_icon_libs", "dashboard_themes", "dashboard_navigation", "removed_users",
     "energy_refs", "area_sensor_refs", "empty_areas", "empty_floors", "unused_labels", "unused_blueprints"]],
 ];
 const AI_GROUP_MDI = { care: "mdi:broom", findings: "mdi:compass-outline", search: "mdi:magnify", system: "mdi:harddisk",
@@ -1654,6 +1654,7 @@ const V13 = {
     ai_mcp_all: "MCP-Server eingerichtet – HA Percyta ist über die Hauptadresse /api/mcp dabei (alle KI-Werkzeuge).",
     ai_mcp_sel: "MCP-Server eingerichtet – HA Percyta ist für die Hauptadresse /api/mcp ausgewählt.",
     ai_mcp_not: "MCP-Server eingerichtet – auf der Hauptadresse /api/mcp ist HA Percyta nicht freigegeben. Nutze die eigene Adresse unten oder gib in den Optionen des MCP-Servers alle KI-Werkzeuge bzw. HA Percyta frei.",
+    ai_mcp_ha: "Hinweis: „Alle KI-Werkzeuge“ enthält auch das Set „Home Assistant“ von Home Assistant selbst. Damit kann eine KI als Administrator beliebige Aktionen ausführen (Licht, Skripte, Neustart …) – das regelt Home Assistant, nicht HA Percyta. Die Aktionen von HA Percyta selbst sind trotzdem nach deinen Einstellungen hier gesperrt. Soll die KI nur an HA Percyta, nutze die eigene Adresse unten.",
     ai_mcp_ro: "Die Hauptadresse steht im MCP-Server auf „Nur lesen“ – ändernde Werkzeuge von HA Percyta gibt es dort nicht. Für die eigene Adresse gilt nur die Einstellung hier.",
     ai_mcp_own: "Eigene Adresse nur mit den Werkzeugen von HA Percyta:", ai_mcp_copy: "Kopieren", ai_mcp_copied: "Kopiert ✓", ai_mcp_copy_fail: "Markiert – Strg/Cmd+C",
     ai_mcp_own_h: "Nur für Administratoren. Wie du dein Programm verbindest und anmeldest, steht in der Anleitung des MCP-Servers.",
@@ -1665,7 +1666,7 @@ const V13 = {
     ai_conv_s3: "Unter „KI-Werkzeuge“ (englisch „AI tools“) zusätzlich „HA Percyta“ anhaken und speichern.",
     ai_conv_warn: "Wichtig: Das klappt nur, wenn du als Administrator in der App oder im Browser mit dem Assistenten schreibst. Sprachgeräte haben keinen Benutzer – nutzt so ein Gerät einen Gesprächsagenten mit HA Percyta, lehnt Home Assistant die ganze Anfrage ab. Leg dafür am besten einen eigenen Gesprächsagenten nur für den Chat an.",
     ai_selected: "Angehakt bei: {l}", ai_not_selected: "Noch bei keinem Gesprächsagenten angehakt.",
-    ai_try_t: "Danach einfach fragen", ai_try: "„Starte einen Scan in HA Percyta“ · „Was muss ich in meinem Home Assistant pflegen?“ · „Wo wird light.kueche verwendet?“ · „Welche Integrationen haben riskante Zugriffe?“",
+    ai_try_t: "Danach einfach fragen", ai_try: "„Starte einen Scan in Percyta“ · „Lass Percyta einen Scan ausführen“ · „Was muss ich in meinem Home Assistant pflegen?“ · „Wo wird light.kueche verwendet?“ · „Welche Integrationen haben riskante Zugriffe?“",
     ai_try_off: "Der KI-Zugriff ist oben noch aus – bis dahin bekommt keine KI Werkzeuge von HA Percyta.",
     ai_try_read: "„Scan starten“ ist eine Änderung: Dafür oben „Änderungen erlauben“ wählen. Im Modus „Nur lesen“ arbeitet die KI mit dem Stand des letzten Scans.",
     ai_h_rules: "Immer so – egal was hier eingestellt ist",
@@ -1674,6 +1675,7 @@ const V13 = {
     ai_rule3: "Löschen und Entfernen gibt es über die KI nicht.",
     ai_rule4: "Jeder Aufruf steht im Protokoll (Aktionen-Verlauf) – abgewiesene Versuche auch.",
     ai_rule5: "Die KI sieht den Stand des letzten Scans; sie ändert nichts an deinen Daten, ohne dass du es erlaubst.",
+    ai_rule6: "Auch über die allgemeinen KI-Werkzeuge von Home Assistant (z. B. „Home Assistant“ im MCP-Server oder Assist) halten sich die Aktionen ha_percyta.scan, der Scan-Knopf und die Intervall-Auswahl an diese Einstellungen. Den Bericht (ha_percyta.export) bekommt eine KI nie – nur über die Werkzeuge von HA Percyta.",
     ait_percyta_care_status: "Pflegebedarf & offene Aufgaben", aid_percyta_care_status: "Wert, Stufe, offene Aufgaben und was am meisten bringt.",
     ait_percyta_findings: "Befunde auflisten", aid_percyta_findings: "Gefiltert nach Status, Bereich und Schwere.",
     ait_percyta_finding_detail: "Befund im Detail", aid_percyta_finding_detail: "Betroffene Objekte eines Befunds.",
@@ -1705,6 +1707,15 @@ const V13 = {
     ck_save: "Speichern", ck_scan: "Jetzt neu scannen", ck_next_scan: "wirkt ab dem nächsten Scan.",
     a_ai_tool: "KI-Werkzeug", a_settings_ai: "KI-Zugriff geändert", a_settings_checks: "Prüfungen geändert",
     iss_public_sensitive: "Heikler Dateityp – öffentlich", iss_public_unused: "Öffentlich, nirgends genutzt", iss_battery_low: "Batterie fast leer",
+    iss_missing_icon_lib: "Icon-Bibliothek fehlt", kind_icon_lib: "Icon-Bibliothek", tp_missing_icon_libs: "Icon-Bibliotheken",
+    hacs_cat_icons: "Icon-Bibliothek", hacs_r_icons_used: "Icon-Bibliothek – ihre Icons werden in Dashboards oder an Entitäten genutzt.", hacs_r_icons_not_used: "Icon-Bibliothek – keines ihrer Icons kommt in Dashboards oder an Entitäten vor.", hacs_r_icon_lib: "Icon-Bibliothek, deren Kürzel HA Percyta nicht erkennt – Nutzung unklar.",
+    hacs_w_why_icons_not_used: "Grund: Keines der Icons dieser Icon-Bibliothek kommt in einem Dashboard oder an einer Entität vor.", hacs_w_why_icon_lib: "Icon-Bibliothek, deren Kürzel HA Percyta nicht erkennt – HA Percyta kann die Nutzung nicht sicher prüfen.",
+    ck_h_icons: "Icon-Bibliotheken", ck_icons_h: "Icons mit Kürzel (z. B. mdi:, phu:, hue:) kommen aus Icon-Bibliotheken. HA Percyta prüft MDI-Icons auf Namen, die es nicht gibt. Außerdem meldet es Icons, deren Bibliothek nicht (mehr) installiert ist. Gewollte Ausnahmen nimmst du hier aus – eine ganze Bibliothek oder einzelne Icons.",
+    ck_icons_wait: "Die Icon-Bibliotheken erscheinen nach dem ersten Scan.", ck_icons_none: "In Dashboards und Entitäten stecken keine Icons mit Kürzel.",
+    ck_il_builtin: "eingebaut", ck_il_inst: "installiert · {s}", ck_il_seen: "im Browser geladen", ck_il_missing: "nicht gefunden", ck_il_unused: "installiert, nicht genutzt · {s}",
+    ck_il_n: "{i} Icons · {n}× genutzt", ck_il_except: "Ausnehmen", ck_il_excepted: "✓ Ausgenommen",
+    ck_il_unknown: "Icon-Bibliothek ohne erkennbares Kürzel: {s}. Sie zählt als installiert, sobald du HA Percyta in einem Browser öffnest, in dem sie geladen ist (z. B. nach einem Dashboard).",
+    ck_icons_single: "Einzelne Icons", ck_icons_add_ph: "z. B. mdi:old-icon oder phu:light", ck_icons_flagged: "Gemeldet: {l}",
     iss_unknown_icon: "Icon gibt es nicht", iss_unknown_theme: "Theme gibt es nicht", iss_unknown_view: "Ziel gibt es nicht", iss_removed_user: "Benutzer gelöscht",
     kind_file: "Datei", kind_dashboard_value: "Dashboard",
     tp_public_www_files: "Dateien", tp_low_batteries: "Batterien", tp_dashboard_icons: "Icons", tp_dashboard_themes: "Themes",
@@ -1737,6 +1748,7 @@ const V13 = {
     ai_mcp_all: "MCP server set up – HA Percyta is included on the main address /api/mcp (all AI tools).",
     ai_mcp_sel: "MCP server set up – HA Percyta is selected for the main address /api/mcp.",
     ai_mcp_not: "MCP server set up – HA Percyta is not exposed on the main address /api/mcp. Use its own address below, or expose all AI tools or HA Percyta in the MCP server options.",
+    ai_mcp_ha: "Note: “all AI tools” also includes Home Assistant's own “Home Assistant” set. With it an AI can run any action as administrator (lights, scripts, restart …) – that is up to Home Assistant, not HA Percyta. HA Percyta's own actions are still locked according to your settings here. If the AI should only reach HA Percyta, use its own address below.",
     ai_mcp_ro: "The main address is set to “Read-only” in the MCP server – HA Percyta's changing tools are not available there. For its own address only the setting here applies.",
     ai_mcp_own: "Own address with only HA Percyta's tools:", ai_mcp_copy: "Copy", ai_mcp_copied: "Copied ✓", ai_mcp_copy_fail: "Selected – Ctrl/Cmd+C",
     ai_mcp_own_h: "Administrators only. How to connect and sign in your program is described in the MCP server documentation.",
@@ -1748,7 +1760,7 @@ const V13 = {
     ai_conv_s3: "Under “AI tools”, also tick “HA Percyta” and save.",
     ai_conv_warn: "Important: this only works when you chat with the assistant as an administrator in the app or browser. Voice devices have no user – if such a device uses a conversation agent with HA Percyta, Home Assistant rejects the whole request. Best create a separate conversation agent just for chatting.",
     ai_selected: "Ticked in: {l}", ai_not_selected: "Not ticked in any conversation agent yet.",
-    ai_try_t: "Then just ask", ai_try: "“Run a scan in HA Percyta” · “What do I need to tidy up in my Home Assistant?” · “Where is light.kitchen used?” · “Which integrations have risky access?”",
+    ai_try_t: "Then just ask", ai_try: "“Run a scan in Percyta” · “Let Percyta run a scan” · “What do I need to tidy up in my Home Assistant?” · “Where is light.kitchen used?” · “Which integrations have risky access?”",
     ai_try_off: "AI access is still off above – until then no AI gets tools from HA Percyta.",
     ai_try_read: "“Start scan” is a change: choose “Allow changes” above. In “Read only” mode the AI works with the result of the last scan.",
     ai_h_rules: "Always – whatever is set here",
@@ -1757,6 +1769,7 @@ const V13 = {
     ai_rule3: "Deleting and removing is not possible through the AI.",
     ai_rule4: "Every call is logged (action history) – refused attempts too.",
     ai_rule5: "The AI sees the last scan; it changes nothing in your data unless you allow it.",
+    ai_rule6: "Also through Home Assistant's general AI tools (e.g. “Home Assistant” in the MCP server, or Assist) the action ha_percyta.scan, the scan button and the interval select follow these settings. An AI never gets the report (ha_percyta.export) – only through HA Percyta's tools.",
     ait_percyta_care_status: "Maintenance need & open tasks", aid_percyta_care_status: "Value, level, open tasks and the biggest gain.",
     ait_percyta_findings: "List findings", aid_percyta_findings: "Filtered by status, area and severity.",
     ait_percyta_finding_detail: "Finding details", aid_percyta_finding_detail: "Affected objects of a finding.",
@@ -1788,6 +1801,15 @@ const V13 = {
     ck_save: "Save", ck_scan: "Rescan now", ck_next_scan: "applies from the next scan.",
     a_ai_tool: "AI tool", a_settings_ai: "AI access changed", a_settings_checks: "Checks changed",
     iss_public_sensitive: "Sensitive file type – public", iss_public_unused: "Public, not used anywhere", iss_battery_low: "Battery almost empty",
+    iss_missing_icon_lib: "Icon library missing", kind_icon_lib: "Icon library", tp_missing_icon_libs: "Icon libraries",
+    hacs_cat_icons: "Icon library", hacs_r_icons_used: "Icon library – its icons are used in dashboards or on entities.", hacs_r_icons_not_used: "Icon library – none of its icons appears in dashboards or on entities.", hacs_r_icon_lib: "Icon library whose prefix HA Percyta cannot recognise – usage unclear.",
+    hacs_w_why_icons_not_used: "Reason: none of this icon library's icons appears in a dashboard or on an entity.", hacs_w_why_icon_lib: "Icon library whose prefix HA Percyta cannot recognise – HA Percyta cannot check its usage reliably.",
+    ck_h_icons: "Icon libraries", ck_icons_h: "Icons with a prefix (e.g. mdi:, phu:, hue:) come from icon libraries. HA Percyta checks MDI icons for names that do not exist and reports icons whose library is not installed (anymore). Exclude intended cases here – a whole library or single icons.",
+    ck_icons_wait: "The icon libraries show up after the first scan.", ck_icons_none: "Dashboards and entities use no icons with a prefix.",
+    ck_il_builtin: "built in", ck_il_inst: "installed · {s}", ck_il_seen: "loaded in the browser", ck_il_missing: "not found", ck_il_unused: "installed, not used · {s}",
+    ck_il_n: "{i} icons · used {n}×", ck_il_except: "Exclude", ck_il_excepted: "✓ Excluded",
+    ck_il_unknown: "Icon library without a recognisable prefix: {s}. It counts as installed as soon as you open HA Percyta in a browser where it is loaded (e.g. after a dashboard).",
+    ck_icons_single: "Single icons", ck_icons_add_ph: "e.g. mdi:old-icon or phu:light", ck_icons_flagged: "Reported: {l}",
     iss_unknown_icon: "Icon does not exist", iss_unknown_theme: "Theme does not exist", iss_unknown_view: "Target does not exist", iss_removed_user: "User removed",
     kind_file: "File", kind_dashboard_value: "Dashboard",
     tp_public_www_files: "Files", tp_low_batteries: "Batteries", tp_dashboard_icons: "Icons", tp_dashboard_themes: "Themes",
@@ -2034,7 +2056,8 @@ Object.assign(FDOC.en, {"dashboard_refs": {"title": "Dashboard with missing enti
 Object.assign(FDOC.de, {
   public_www_files: { title: "Öffentliche Dateien in www", what: "{count} Datei(en) in /config/www sind ohne Anmeldung unter /local/… abrufbar – {sensitive} davon sind heikle Dateitypen (Konfiguration, Daten, Logs, Dokumente, Schlüssel), {unused} weitere werden nirgends verwendet.", cause: "Alles in /config/www liefert Home Assistant ohne Anmeldung aus. Oft liegen dort Kopien, Kamera-Schnappschüsse oder Reste von alten Karten.", impact: "Wer die Adresse kennt oder errät, kann die Dateien abrufen – auch von außen, wenn Home Assistant aus dem Internet erreichbar ist.", steps: ["Heikle Dateien aus /config/www entfernen oder an einen nicht öffentlichen Ort verschieben.", "Ungenutzte Dateien löschen, wenn sie nicht mehr gebraucht werden.", "Bilder für Dashboards dürfen bleiben – dann „Erlaubt“ wählen."] },
   low_batteries: { title: "Batterien fast leer", what: "{count} Gerät(e) melden eine fast leere Batterie (unter {threshold} %).", cause: "Batteriebetriebene Sensoren, Schalter oder Schlösser.", impact: "Das Gerät fällt bald aus – Automationen, die darauf reagieren, laufen dann nicht mehr.", steps: ["Batterie tauschen.", "Unter „Betroffene Objekte“ steht der aktuelle Stand je Gerät."] },
-  dashboard_icons: { title: "Dashboards: Icon gibt es nicht", what: "{count} Icon(s) in Dashboards gibt es im Frontend nicht.", cause: "Tippfehler im Icon-Namen oder ein Icon, das in einer neueren MDI-Version umbenannt wurde.", impact: "An der Stelle erscheint kein Icon.", steps: ["Dashboard öffnen (unter „Betroffene Objekte“) und das Icon neu wählen."] },
+  missing_icon_libs: { title: "Icon-Bibliothek fehlt", what: "{icons} Icon(s) mit {count} Kürzel(n) stammen aus einer Icon-Bibliothek, die HA Percyta nicht findet.", cause: "Die Icon-Bibliothek (meist per Marketplace/HACS installiert) wurde entfernt oder nie installiert – oder ihr Kürzel ist im Code nicht erkennbar und das Panel wurde seitdem nicht in einem Browser geöffnet, in dem sie geladen war.", impact: "Dashboards und Entitäten zeigen an diesen Stellen kein Icon.", steps: ["Unter „Betroffene Objekte“ steht, wo die Icons stecken.", "Bibliothek wieder installieren oder die Icons durch andere ersetzen.", "Ist das gewollt (z. B. eine Bibliothek, die HA Percyta nicht erkennt): unter Pflege-Center › ⚙️ › Prüfungen & Ausnahmen › Icon-Bibliotheken ausnehmen."] },
+  dashboard_icons: { title: "Dashboards: Icon gibt es nicht", what: "{count} Icon(s) in Dashboards gibt es im Frontend nicht.", cause: "Tippfehler im Icon-Namen oder ein Icon, das in einer neueren MDI-Version umbenannt wurde.", impact: "An der Stelle erscheint kein Icon.", steps: ["Dashboard öffnen (unter „Betroffene Objekte“) und das Icon neu wählen.", "Gewollt (z. B. ein Icon, das erst eine neuere Frontend-Version kennt)? Unter Pflege-Center › ⚙️ › Prüfungen & Ausnahmen › Icon-Bibliotheken das Icon ausnehmen."] },
   dashboard_themes: { title: "Dashboards: Theme gibt es nicht", what: "{count} Theme(s), die in Dashboards eingetragen sind, gibt es nicht.", cause: "Das Theme wurde gelöscht oder umbenannt.", impact: "Die Ansicht oder Karte nutzt das Standard-Theme.", steps: ["Theme wieder installieren oder in der Ansicht/Karte ein vorhandenes wählen."] },
   dashboard_navigation: { title: "Dashboards: Link ins Leere", what: "{count} Link(s) in Dashboards führen zu Ansichten oder Dashboards, die es nicht gibt.", cause: "Die Ansicht wurde umbenannt oder gelöscht, der Link blieb.", impact: "Ein Tipp auf die Karte führt auf eine leere Seite.", steps: ["Karte bearbeiten und den Pfad (navigation_path) anpassen."] },
   removed_users: { title: "Dashboards: gelöschter Benutzer", what: "{count} Sichtbarkeits-Regel(n) in Dashboards nennen Benutzer, die es nicht mehr gibt.", cause: "Der Benutzer wurde gelöscht, die Regel blieb.", impact: "Kein Fehler – aber die Regel wirkt nicht mehr wie gedacht.", steps: ["Ansicht/Karte bearbeiten und die Sichtbarkeit anpassen."] },
@@ -2042,7 +2065,8 @@ Object.assign(FDOC.de, {
 Object.assign(FDOC.en, {
   public_www_files: { title: "Public files in www", what: "{count} file(s) in /config/www can be fetched without login under /local/… – {sensitive} of them are sensitive file types (configuration, data, logs, documents, keys), {unused} more are not used anywhere.", cause: "Home Assistant serves everything in /config/www without login. Copies, camera snapshots or leftovers of old cards often end up there.", impact: "Anyone who knows or guesses the address can fetch the files – also from outside if Home Assistant is reachable from the internet.", steps: ["Remove sensitive files from /config/www or move them to a non-public place.", "Delete unused files you no longer need.", "Images for dashboards may stay – then choose “Allowed”."] },
   low_batteries: { title: "Batteries almost empty", what: "{count} device(s) report an almost empty battery (below {threshold} %).", cause: "Battery-powered sensors, switches or locks.", impact: "The device will stop working soon – automations relying on it will not run.", steps: ["Replace the battery.", "“Affected objects” shows the current level per device."] },
-  dashboard_icons: { title: "Dashboards: icon does not exist", what: "{count} icon(s) in dashboards do not exist in the frontend.", cause: "A typo in the icon name or an icon renamed in a newer MDI version.", impact: "No icon is shown there.", steps: ["Open the dashboard (under “Affected objects”) and pick the icon again."] },
+  missing_icon_libs: { title: "Icon library missing", what: "{icons} icon(s) with {count} prefix(es) come from an icon library HA Percyta cannot find.", cause: "The icon library (usually installed via Marketplace/HACS) was removed or never installed – or its prefix cannot be recognised in its code and the panel has not been opened since in a browser where it was loaded.", impact: "Dashboards and entities show no icon at these places.", steps: ["“Affected objects” shows where the icons are used.", "Reinstall the library or replace the icons.", "Intended (e.g. a library HA Percyta does not recognise)? Exclude it under Care center › ⚙️ › Checks & exceptions › Icon libraries."] },
+  dashboard_icons: { title: "Dashboards: icon does not exist", what: "{count} icon(s) in dashboards do not exist in the frontend.", cause: "A typo in the icon name or an icon renamed in a newer MDI version.", impact: "No icon is shown there.", steps: ["Open the dashboard (under “Affected objects”) and pick the icon again.", "Intended (e.g. an icon only a newer frontend knows)? Exclude the icon under Care center › ⚙️ › Checks & exceptions › Icon libraries."] },
   dashboard_themes: { title: "Dashboards: theme does not exist", what: "{count} theme(s) set in dashboards do not exist.", cause: "The theme was deleted or renamed.", impact: "The view or card uses the default theme.", steps: ["Reinstall the theme or pick an existing one in the view/card."] },
   dashboard_navigation: { title: "Dashboards: link to nowhere", what: "{count} link(s) in dashboards lead to views or dashboards that do not exist.", cause: "The view was renamed or deleted, the link stayed.", impact: "Tapping the card opens an empty page.", steps: ["Edit the card and fix the path (navigation_path)."] },
   removed_users: { title: "Dashboards: removed user", what: "{count} visibility rule(s) in dashboards name users that no longer exist.", cause: "The user was deleted, the rule stayed.", impact: "No error – but the rule no longer works as intended.", steps: ["Edit the view/card and adjust the visibility."] },
@@ -2165,6 +2189,7 @@ class HaPercytaPanel extends HTMLElement {
     }
     this._subscribeScan();
     this._maybeAutoScan();
+    if (!this._iconLibTimer) this._iconLibTimer = setTimeout(() => this._reportIconLibs(), 4000);
   }
 
   set panel(panel) {
@@ -2811,6 +2836,16 @@ class HaPercytaPanel extends HTMLElement {
       .set-steps, .set-rules { margin:8px 0 0; padding-left:20px; line-height:1.6; font-size:13px; }
       .set-sub { font-weight:600; font-size:13px; margin:12px 0 6px; }
       .set-chips { display:flex; flex-wrap:wrap; gap:6px; }
+      .set-libs { display:flex; flex-direction:column; gap:6px; }
+      .set-lib { display:flex; align-items:center; gap:12px; padding:8px 10px; border-radius:10px; border:1px solid var(--divider-color); }
+      .set-lib.tn-bad { border-color:color-mix(in srgb, var(--error-color,#db4437) 55%, transparent); }
+      .set-lib.off { opacity:.65; }
+      .set-lib-p { min-width:64px; font-weight:600; }
+      .set-lib-txt { flex:1; min-width:0; display:flex; flex-direction:column; gap:1px; font-size:13px; }
+      .set-lib-txt > span { overflow-wrap:anywhere; }
+      @media (max-width:600px) { .set-lib { gap:8px; } .set-lib-p { min-width:0; } }
+      .set-lib.tn-ok .set-lib-state { color:var(--success-color,#43a047); }
+      .set-lib.tn-bad .set-lib-state { color:var(--error-color,#db4437); }
       .set-chip { border:1px solid var(--divider-color); background:none; color:var(--primary-text-color); border-radius:16px; padding:5px 12px; cursor:pointer; font:inherit; font-size:12.5px; }
       .set-chip.on { border-color:var(--primary-color); background:color-mix(in srgb, var(--primary-color) 14%, transparent); }
       .set-chip.via { border-style:dashed; border-color:var(--primary-color); color:var(--secondary-text-color); }
@@ -3548,7 +3583,17 @@ class HaPercytaPanel extends HTMLElement {
       .cc-hist.lvl-mid { --c:#ff8c1a; }
       .cc-hist.lvl-high { --c:var(--error-color,#db4437); }
       .cc-hist-lbl { font-weight:600; color:var(--secondary-text-color); }
-      .cc-spark { width:160px; height:34px; overflow:visible; flex:none; }
+      .cc-spark-wrap { position:relative; width:440px; max-width:100%; flex:0 1 440px; padding:4px 0; touch-action:pan-y; cursor:crosshair; }
+      .cc-spark { display:block; width:100%; height:auto; aspect-ratio:440 / 44; overflow:visible; }
+      .cc-spark-guide, .cc-spark-hot, .cc-spark-tip { opacity:0; transition:opacity .12s; pointer-events:none; }
+      .cc-spark-wrap.hover .cc-spark-guide, .cc-spark-wrap.hover .cc-spark-hot, .cc-spark-wrap.hover .cc-spark-tip { opacity:1; }
+      .cc-spark-guide { stroke:var(--c); stroke-width:1; stroke-dasharray:3 3; stroke-opacity:.7; vector-effect:non-scaling-stroke; }
+      .cc-spark-hot { fill:var(--card-background-color,#1c1c1c); stroke:var(--c); stroke-width:2; vector-effect:non-scaling-stroke; }
+      .cc-spark-tip { position:absolute; bottom:calc(100% + 4px); left:0; z-index:3; display:flex; flex-direction:column; gap:1px; white-space:nowrap;
+        padding:5px 9px; border-radius:8px; font-size:12px; line-height:1.25; background:var(--card-background-color,#1c1c1c);
+        border:1px solid var(--divider-color); box-shadow:0 4px 14px rgba(0,0,0,.3); }
+      .cc-spark-tip b { color:var(--c); font-size:13px; }
+      .cc-spark-tip span { color:var(--secondary-text-color); }
       .cc-spark-line { fill:none; stroke:var(--c); stroke-width:2; stroke-linejoin:round; stroke-linecap:round; }
       .cc-spark-area { fill:var(--c); fill-opacity:.15; stroke:none; }
       .cc-spark-dot { fill:var(--c); }
@@ -5334,7 +5379,7 @@ class HaPercytaPanel extends HTMLElement {
       }
       return [
         { node: name, sort: i.name.toLowerCase() },
-        T(i.category === "integration" ? "hacs_cat_int" : "hacs_cat_card"),
+        T(i.category === "integration" ? "hacs_cat_int" : i.icon_lib ? "hacs_cat_icons" : "hacs_cat_card"),
         i.version || "—",
         { text: bytes != null ? this._fmtBytes(bytes) : "—", sort: bytes || 0 },
         { node: this._el("span", { class: "sev sev-" + cls, attrs: { title: T("hacs_r_" + (i.reason || "x")) } }, [this._el("span", { class: "sev-dot" }), this._el("span", { text: T(key) })]), sort: i.used === false ? 0 : i.used == null ? 1 : 2 },
@@ -8715,9 +8760,9 @@ class HaPercytaPanel extends HTMLElement {
       this._el("div", { class: "cc-p-btns" }, [why.btn, open]),
     ]);
     const list = this._el("div", { class: "cc-p-list" });
-    // Das letzte HA-Backup steht schon unter der Überschrift – hier die letzte Percyta-Sicherung.
-    // „Konfiguration prüfen“ gibt es im Pflege-Center unter System & Wartung (hier nur Übersicht).
-    const pv = items.filter((t) => t.key !== "bk" && t.key !== "cfg");
+    // HA-Backup steht unter der Überschrift; Percyta-Sicherung, Datenbank und „Konfiguration prüfen“
+    // gibt es im Pflege-Center (System & Wartung) bzw. als eigene Box auf der Übersicht – hier nicht doppelt.
+    const pv = items.filter((t) => !["bk", "cfg", "pbk", "db"].includes(t.key));
     pv.filter((t) => !t.info && !t.noTodo).concat(pv.filter((t) => t.noTodo), pv.filter((t) => t.info)).forEach((t) => {
       const val = t.clean ? this._el("span", { class: "cc-p-ok", text: "✓" })
         : this._el("span", { class: "cc-p-n" + (t.warnState ? " warn" : t.info ? " info" : ""), text: String(t.n) });
@@ -8756,8 +8801,8 @@ class HaPercytaPanel extends HTMLElement {
       box.appendChild(this._el("span", { class: "muted", text: this._t("cc_hist_none") }));
       return box;
     }
-    const W = 160, H = 34, max = Math.max(20, ...hist.map((h) => h.s));
-    const pts = hist.map((h, i) => [(i * W) / (hist.length - 1), H - 3 - (h.s / max) * (H - 6)]);
+    const W = 440, H = 44, max = Math.max(20, ...hist.map((h) => h.s));
+    const pts = hist.map((h, i) => [(i * W) / (hist.length - 1), H - 4 - (h.s / max) * (H - 8)]);
     const line = pts.map((p) => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ");
     const ns = "http://www.w3.org/2000/svg";
     const svg = document.createElementNS(ns, "svg");
@@ -8772,13 +8817,49 @@ class HaPercytaPanel extends HTMLElement {
     mk("polygon", { points: `0,${H} ${line} ${W},${H}`, class: "cc-spark-area" });
     mk("polyline", { points: line, class: "cc-spark-line" });
     const last = pts[pts.length - 1];
-    mk("circle", { cx: last[0].toFixed(1), cy: last[1].toFixed(1), r: "2.8", class: "cc-spark-dot" });
+    mk("circle", { cx: last[0].toFixed(1), cy: last[1].toFixed(1), r: "3", class: "cc-spark-dot" });
+    // Beim Darüberfahren: Hilfslinie, Messpunkt und Wert des nächstgelegenen Scans
+    const guide = document.createElementNS(ns, "line");
+    guide.setAttribute("class", "cc-spark-guide");
+    guide.setAttribute("y1", "0");
+    guide.setAttribute("y2", String(H));
+    const hot = document.createElementNS(ns, "circle");
+    hot.setAttribute("r", "4");
+    hot.setAttribute("class", "cc-spark-hot");
+    svg.append(guide, hot);
+    const tip = this._el("div", { class: "cc-spark-tip", attrs: { role: "status" } });
+    const plot = this._el("div", { class: "cc-spark-wrap" }, [svg, tip]);
+    const fmt = (t) => {
+      const dt = new Date(t);
+      return isNaN(dt) ? String(t) : dt.toLocaleString(this._lang(), { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+    };
+    const show = (i) => {
+      const [x, y] = pts[i];
+      guide.setAttribute("x1", x.toFixed(1));
+      guide.setAttribute("x2", x.toFixed(1));
+      hot.setAttribute("cx", x.toFixed(1));
+      hot.setAttribute("cy", y.toFixed(1));
+      tip.replaceChildren(this._el("b", { text: hist[i].s + " %" }), this._el("span", { text: fmt(hist[i].t) }));
+      plot.classList.add("hover");
+      const pw = plot.clientWidth || W, tw = tip.offsetWidth || 0;
+      const px = (x / W) * pw;
+      tip.style.left = Math.max(0, Math.min(pw - tw, px - tw / 2)) + "px";
+    };
+    const pick = (clientX) => {
+      const r = svg.getBoundingClientRect();
+      if (!r.width) return;
+      const rel = Math.max(0, Math.min(1, (clientX - r.left) / r.width));
+      show(Math.round(rel * (hist.length - 1)));
+    };
+    plot.addEventListener("pointermove", (e) => pick(e.clientX));
+    plot.addEventListener("pointerdown", (e) => pick(e.clientX));
+    plot.addEventListener("pointerleave", () => plot.classList.remove("hover"));
     const first = hist[0];
     const now = sc ? sc.score : hist[hist.length - 1].s;
-    box.setAttribute("title", hist.map((h) => `${new Date(h.t).toLocaleDateString(this._lang())}: ${h.s} %`).join("\n"));
+    plot.setAttribute("aria-label", hist.map((h) => `${fmt(h.t)}: ${h.s} %`).join(", "));
     box.append(
       this._el("span", { class: "cc-hist-lbl", text: this._t("cc_hist_t") }),
-      svg,
+      plot,
       this._el("span", { class: "cc-hist-cmp", text: this._ti("cc_hist_cmp", { a: this._ago(new Date(first.t)), o: first.s, n: now }) })
     );
     return box;
@@ -9062,7 +9143,8 @@ class HaPercytaPanel extends HTMLElement {
     const c = st.settings.checks;
     const parts = [];
     if (c.types_off.length) parts.push(this._ti("ck_state_off", { n: c.types_off.length }));
-    const ex = (c.except_floors || []).length + c.except_areas.length + c.except_refs.length;
+    const ex = (c.except_floors || []).length + c.except_areas.length + c.except_refs.length
+      + (c.except_icon_libs || []).length + (c.except_icons || []).length;
     if (ex) parts.push(this._ti("ck_state_ex", { n: ex }));
     const lb = ((((this._data || {}).data || {}).findings_meta || {}).ignore_labels || []).length;
     if (lb) parts.push(this._ti("ck_state_lb", { n: lb }));
@@ -9153,6 +9235,7 @@ class HaPercytaPanel extends HTMLElement {
     else if (!mcp.loaded) mcpNodes.push(this._el("div", { class: "muted small set-p", text: "⚠️ " + this._t("ai_mcp_off") }));
     else mcpNodes.push(this._el("div", { class: (mcp.all || mcp.selected ? "ok-line" : "muted small") + " set-p",
       text: (mcp.all || mcp.selected ? "✓ " : "ℹ️ ") + this._t(mcp.all ? "ai_mcp_all" : mcp.selected ? "ai_mcp_sel" : "ai_mcp_not") }));
+    if (mcp.installed && mcp.all) mcpNodes.push(this._el("div", { class: "muted small set-p", text: "ℹ️ " + this._t("ai_mcp_ha") }));
     if (mcp.installed && mcp.read_only && (mcp.all || mcp.selected)) mcpNodes.push(this._el("div", { class: "muted small set-p", text: "ℹ️ " + this._t("ai_mcp_ro") }));
     if (mcp.own_url) {
       const url = `${window.location.origin}/api/mcp/${mcp.api_id || "ha_percyta"}`;
@@ -9198,7 +9281,7 @@ class HaPercytaPanel extends HTMLElement {
     // Fest eingebaut
     wrap.appendChild(this._el("div", { class: "fd-card set-card" }, [
       this._el("h3", { class: "set-h", text: this._t("ai_h_rules") }),
-      this._el("ul", { class: "set-rules" }, ["ai_rule1", "ai_rule2", "ai_rule3", "ai_rule4", "ai_rule5"].map((k) => this._el("li", { text: this._t(k) }))),
+      this._el("ul", { class: "set-rules" }, ["ai_rule1", "ai_rule2", "ai_rule3", "ai_rule4", "ai_rule5", "ai_rule6"].map((k) => this._el("li", { text: this._t(k) }))),
     ]));
     return wrap;
   }
@@ -9316,6 +9399,8 @@ class HaPercytaPanel extends HTMLElement {
       objList,
       this._el("div", { class: "set-add" }, [input, dl, add]),
     ]));
+    // Icon-Bibliotheken: Kürzel mit Status, ganze Bibliothek oder einzelne Icons ausnehmen
+    wrap.appendChild(this._iconLibsCard(d, draft));
     // Labels (dieselbe Einstellung wie Reports › „Gewollte Ausnahmen mit Labels“ / Optionen der Integration)
     const meta = (d && d.findings_meta) || {};
     const lbNames = meta.label_names || {};
@@ -9370,6 +9455,99 @@ class HaPercytaPanel extends HTMLElement {
     scanBtn.addEventListener("click", () => { scanBtn.disabled = true; this._refreshSoon(true); });
     wrap.appendChild(this._el("div", { class: "fd-card set-card set-save" }, [saveBtn, scanBtn, status]));
     return wrap;
+  }
+
+  _iconLibsCard(d, draft) {
+    draft.except_icon_libs = draft.except_icon_libs || [];
+    draft.except_icons = draft.except_icons || [];
+    const info = d && d.icon_libs;
+    const card = this._el("div", { class: "fd-card set-card" }, [
+      this._el("h3", { class: "set-h", text: this._t("ck_h_icons") }),
+      this._el("div", { class: "muted small", style: "margin-bottom:8px", text: this._t("ck_icons_h") }),
+    ]);
+    if (!info) { card.appendChild(this._el("div", { class: "muted small", text: this._t("ck_icons_wait") })); return card; }
+    const used = info.used || {};
+    const inst = info.installed || {};
+    const seen = new Set(info.seen || []);
+    const browser = new Set(Object.keys(window.customIcons || {}).concat(Object.keys(window.customIconsets || {})).map((x) => String(x).toLowerCase()));
+    const prefixes = Array.from(new Set(Object.keys(used).concat(Object.keys(inst)))).sort((a, b) =>
+      (a === "mdi" ? -1 : b === "mdi" ? 1 : 0) || a.localeCompare(b));
+    const list = this._el("div", { class: "set-libs" });
+    prefixes.filter((p) => p !== "hass" || used.hass).forEach((p) => {
+      const u = used[p] || { n: 0, icons: {} };
+      const nIcons = Object.keys(u.icons || {}).length;
+      let state, tone;
+      if (p === "mdi" || p === "hass") { state = this._t("ck_il_builtin"); tone = "ok"; }
+      else if (inst[p] && u.n) { state = this._ti("ck_il_inst", { s: inst[p] }); tone = "ok"; }
+      else if (inst[p]) { state = this._ti("ck_il_unused", { s: inst[p] }); tone = "info"; }
+      else if (seen.has(p) || browser.has(p)) { state = this._t("ck_il_seen"); tone = "ok"; }
+      else { state = this._t("ck_il_missing"); tone = "bad"; }
+      const on = draft.except_icon_libs.includes(p);
+      const btn = this._el("button", { class: "set-chip" + (on ? " on" : ""), text: this._t(on ? "ck_il_excepted" : "ck_il_except"), attrs: { type: "button" } });
+      btn.addEventListener("click", () => {
+        const set = new Set(draft.except_icon_libs);
+        if (set.has(p)) set.delete(p); else set.add(p);
+        draft.except_icon_libs = Array.from(set);
+        this._render();
+      });
+      list.appendChild(this._el("div", { class: "set-lib tn-" + tone + (on ? " off" : "") }, [
+        this._el("code", { class: "mono set-lib-p", text: p + ":" }),
+        this._el("span", { class: "set-lib-txt" }, [
+          this._el("span", { class: "set-lib-state", text: (tone === "bad" ? "⚠️ " : tone === "ok" ? "✓ " : "") + state }),
+          u.n ? this._el("span", { class: "muted small", text: this._ti("ck_il_n", { i: nIcons, n: u.n }) }) : null,
+        ]),
+        btn,
+      ]));
+    });
+    if (!prefixes.length) list.appendChild(this._el("div", { class: "muted small", text: this._t("ck_icons_none") }));
+    card.appendChild(list);
+    (info.libs || []).filter((l) => !(l.prefixes || []).length).forEach((l) => {
+      card.appendChild(this._el("div", { class: "muted small set-p", text: "ℹ️ " + this._ti("ck_il_unknown", { s: l.source }) }));
+    });
+    // Einzelne Icons
+    const flagged = [];
+    (d.findings || []).forEach((f) => {
+      if (f.type === "dashboard_icons") (f.items || []).forEach((i) => flagged.push(String(i.ref || i.name)));
+      if (f.type === "missing_icon_libs") (f.items || []).forEach((i) => (i.icons || []).forEach((x) => flagged.push(String(x))));
+    });
+    const objList = this._el("div", { class: "set-objs" });
+    draft.except_icons.forEach((icon) => {
+      const rm = this._el("button", { class: "icon-del", text: "✕", attrs: { type: "button", title: this._t("ck_remove") } });
+      rm.addEventListener("click", () => { draft.except_icons = draft.except_icons.filter((x) => x !== icon); this._render(); });
+      objList.appendChild(this._el("div", { class: "set-obj" }, [this._el("span", { class: "mono", text: icon }), this._el("span"), rm]));
+    });
+    if (!draft.except_icons.length) objList.appendChild(this._el("div", { class: "muted small", text: this._t("ck_no_objs") }));
+    const input = this._el("input", { class: "set-input", attrs: { type: "text", list: "pc-icons", placeholder: this._t("ck_icons_add_ph") } });
+    const dl = this._el("datalist", { attrs: { id: "pc-icons" } });
+    Array.from(new Set(flagged)).slice(0, 500).forEach((o) => dl.appendChild(this._el("option", { attrs: { value: o } })));
+    const add = this._el("button", { class: "vb-btn small", text: this._t("ck_add"), attrs: { type: "button" } });
+    const addFn = () => {
+      const v = String(input.value || "").trim().toLowerCase();
+      if (!/^[a-z0-9][a-z0-9_-]{0,31}:[a-z0-9][a-z0-9_.:-]{0,120}$/.test(v)) { input.classList.add("bad"); return; }
+      if (!draft.except_icons.includes(v)) draft.except_icons = draft.except_icons.concat([v]);
+      this._render();
+    };
+    add.addEventListener("click", addFn);
+    input.addEventListener("keydown", (e) => { if (e.key === "Enter") addFn(); });
+    card.append(this._el("div", { class: "set-sub", text: this._t("ck_icons_single") }), objList,
+      this._el("div", { class: "set-add" }, [input, dl, add]));
+    const fl = Array.from(new Set(flagged)).filter((x) => !draft.except_icons.includes(x));
+    if (fl.length) card.appendChild(this._el("div", { class: "muted small set-p", text: this._ti("ck_icons_flagged", { l: fl.slice(0, 12).join(", ") + (fl.length > 12 ? " …" : "") }) }));
+    return card;
+  }
+
+  // Icon-Bibliotheken, die im Browser angemeldet sind, an HA Percyta melden (gelten 30 Tage als installiert).
+  _reportIconLibs() {
+    try {
+      const keys = Object.keys(window.customIcons || {}).concat(Object.keys(window.customIconsets || {}))
+        .map((x) => String(x).toLowerCase()).filter((x) => /^[a-z0-9][a-z0-9_-]{0,31}$/.test(x));
+      const list = Array.from(new Set(keys)).slice(0, 100);
+      if (!list.length || !this._hass || !(this._hass.user || {}).is_admin) return;
+      const sig = list.sort().join(",");
+      if (sig === this._iconLibSig) return;
+      this._iconLibSig = sig;
+      this._ws({ type: "ha_percyta/icon_libs_seen", prefixes: list });
+    } catch (e) { /* nur ein Hinweis – darf nie stören */ }
   }
 
   // ---------- Hintergrund-Aufträge: Fortschritt, Protokoll („Terminal“), Anzeige im Kopf ----------

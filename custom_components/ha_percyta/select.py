@@ -18,6 +18,7 @@ from .const import (
     SCAN_INTERVAL_OPTIONS,
     VERSION,
 )
+from .ai import async_guard_ai
 from .coordinator import HAPercytaCoordinator
 
 
@@ -66,6 +67,7 @@ class HAPercytaIntervalSelect(SelectEntity):
 
     async def async_select_option(self, option: str) -> None:
         """Neues Intervall speichern – lädt die Integration neu."""
+        await async_guard_ai(self.hass, self._context, "interval", "select · scan interval")
         seconds = SCAN_INTERVAL_OPTIONS[option]
         new_options = dict(self._entry.options)
         if seconds is None:

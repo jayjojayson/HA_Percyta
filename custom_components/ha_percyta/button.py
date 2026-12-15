@@ -8,6 +8,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
+from .ai import async_guard_ai
 from .const import APP_MODEL, APP_NAME, DOMAIN, VERSION
 from .coordinator import HAPercytaCoordinator
 
@@ -42,5 +43,6 @@ class HAPercytaScanButton(ButtonEntity):
         )
 
     async def async_press(self) -> None:
-        """Scan auslösen."""
+        """Scan auslösen (eine KI nur, wenn „Änderungen erlauben“ in HA Percyta an ist)."""
+        await async_guard_ai(self.hass, self._context, "scan", f"button · {self._attr_name}")
         await self._coordinator.async_request_refresh()

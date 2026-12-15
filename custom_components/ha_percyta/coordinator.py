@@ -565,7 +565,12 @@ class HAPercytaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     def _checks_settings(self) -> dict[str, Any]:
         settings = (self.hass.data.get(DOMAIN) or {}).get("_settings")
-        return dict(getattr(settings, "checks", None) or {})
+        out = dict(getattr(settings, "checks", None) or {})
+        try:
+            out["_seen_icon_libs"] = settings.seen_icon_libs() if settings is not None else []
+        except Exception:  # noqa: BLE001
+            out["_seen_icon_libs"] = []
+        return out
 
     # ------------------------------------------------------------------ #
     # Log-Fehler quittieren (wie Befunde; kommt der Fehler wieder, ist er wieder offen)

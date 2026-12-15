@@ -650,7 +650,7 @@ Wie eine KI sie bekommt, hängt davon ab, wo sie läuft:
   Sprachgeräte haben keinen Benutzer, dort lehnt Home Assistant die Anfrage eines Gesprächsagenten mit HA Percyta
   ab. Für den Chat am besten einen eigenen Agenten nutzen.
 
-Dann einfach fragen, z. B. *„Starte einen Scan in HA Percyta“* (braucht *Änderungen erlauben*), *„Was muss ich in
+Dann einfach fragen, z. B. *„Starte einen Scan in Percyta“* oder *„Lass Percyta einen Scan ausführen“* (braucht *Änderungen erlauben*), *„Was muss ich in
 meinem Home Assistant pflegen?“*, *„Wo wird light.kueche verwendet?“* oder *„Welche Integrationen haben riskante
 Zugriffe?“*. Die Seite **KI-Zugriff** zeigt, ob der MCP-Server eingerichtet ist und bei welchen Gesprächsagenten
 HA Percyta angehakt ist.
@@ -665,6 +665,12 @@ Immer so, egal was eingestellt ist: Secrets, API-Keys, Token-Werte und IP-Adress
 (nur Anzahlen). Nur angemeldete Admins, nie Sprachassistenten ohne Benutzer. Löschen oder Entfernen gibt es über die
 KI nicht. Jeder Aufruf (auch jeder abgewiesene Versuch) steht im Protokoll.
 
+Das gilt auch für die allgemeinen KI-Werkzeuge von Home Assistant selbst (z. B. das Set *Home Assistant* im
+MCP-Server, das jede Aktion aufrufen kann, oder Assist): Die Aktion `ha_percyta.scan`, der Scan-Knopf und die
+Intervall-Auswahl halten sich an die Einstellungen oben – ein Scan nur mit *Änderungen erlauben*, das Intervall nie.
+Den Bericht aus `ha_percyta.export` bekommt eine KI nie. Was das Set *Home Assistant* sonst darf (Licht, Skripte,
+Neustart …), regelt Home Assistant – soll eine KI nur an HA Percyta, nutze die eigene Adresse `/api/mcp/ha_percyta`.
+
 ### 🧪 Prüfungen & Ausnahmen (v1.3.0)
 
 **Pflege-Center › ⚙️ (oben rechts) › Prüfungen & Ausnahmen**: Schalte Prüfungen ab, die dich nicht interessieren – und nimm
@@ -677,6 +683,10 @@ Die Box **Labels** auf derselben Seite zeigt alle Labels aus Home Assistant – 
 werden sollen. Das ist dieselbe Einstellung wie die Label-Box unter Reports und in den Optionen der Integration; beim
 Speichern startet ein neuer Scan. So stellst du alles auf einer Seite ein.
 
+Die Box **Icon-Bibliotheken** zeigt jedes Icon-Kürzel aus Dashboards und Entitäten mit Status (eingebaut, installiert,
+im Browser geladen, nicht gefunden). Nimm eine ganze Bibliothek oder einzelne Icons aus (z. B. ein MDI-Icon, das erst
+ein neueres Frontend kennt) – sie fallen dann aus *Icon-Bibliothek fehlt* und *Icon gibt es nicht* heraus.
+
 ### 🆕 Neue Prüfungen (v1.3.0)
 
 - **Öffentliche Dateien in www** – alles in `/config/www` ist ohne Anmeldung unter `/local/…` abrufbar. Heikle
@@ -685,6 +695,11 @@ Speichern startet ein neuer Scan. So stellst du alles auf einer Seite ein.
 - **Batterien fast leer** (unter 20 %).
 - **Dashboards:** Icons, die das Frontend nicht hat, Themes, die es nicht gibt, Links auf Ansichten oder Dashboards, die
   es nicht gibt, Sichtbarkeits-Regeln für gelöschte Benutzer.
+- **Icon-Bibliothek fehlt:** Icons mit Kürzel (z. B. `phu:`, `hue:`) in Dashboards und Entitäten-Einstellungen, deren
+  Icon-Bibliothek nicht (mehr) installiert ist – dort erscheint kein Icon. HA Percyta findet Icon-Bibliotheken in
+  `/config/www` (samt Marketplace/HACS) und `custom_components`; Bibliotheken, die der Browser geladen hat, gelten
+  30 Tage als installiert. Icon-Bibliotheken aus dem Marketplace/HACS gelten jetzt als *in Benutzung*, sobald eines
+  ihrer Icons genutzt wird (bisher *unklar*).
 - **Das bringt am meisten:** Unter dem Ring zeigt das Pflege-Center, welcher Bereich den Wert am stärksten erhöht – mit
   Button dorthin.
 

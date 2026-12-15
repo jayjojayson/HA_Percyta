@@ -29,6 +29,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from .build_envs import collect_build_envs
 from .hacs_tools import _usage_text, async_collect_hacs
 from .extra_checks import dashboard_checks, load_mdi_names, scan_www
+from .icon_libs import collect_usage as icon_usage, scan_installed as icon_scan_installed
 from .const import (
     DATAFLOW_TAGS,
     DB_ORPHANS_MAX,
@@ -381,11 +382,14 @@ class HAPercytaScanner:
             addon["size_config"] = size.get("config")
             addon["size_bytes"] = (size.get("data") or 0) + (size.get("config") or 0)
 
+        # v1.3.0: Icon-Bibliotheken – genutzte Kürzel (Dashboards, Entitäten) und installierte Bibliotheken.
+        icon_info = await self._icon_libs()
         # Aus HACS installierte Integrationen und Cards: welche werden nicht genutzt?
         try:
             hacs_info = await async_collect_hacs(
                 self.hass, getattr(self, "_dash_texts", None) or [],
                 bool(getattr(self, "_dash_complete", False)) and config_refs.get("dashboards") is not None,
+                {"used": set((icon_info or {}).get("used") or {}), "libs": (icon_info or {}).get("libs") or []},
             )
         except Exception as err:  # noqa: BLE001
             _LOGGER.debug("HACS nicht auswertbar: %s", err)
@@ -506,6 +510,7 @@ class HAPercytaScanner:
 
         result["www_files"] = getattr(self, "_www_files", None)
         result["dashboard_checks"] = getattr(self, "_dash_checks", None)
+        result["icon_libs"] = getattr(self, "_icon_info", None)
 
         # Befunde ableiten (eigene Auswertung; Fehler hier dürfen den Scan nie stoppen).
         self._step("findings")
@@ -521,6 +526,33 @@ class HAPercytaScanner:
         result["findings_meta"] = meta
         result["findings_evaluated"] = evaluated
         return result
+
+    async def _icon_libs(self) -> dict[str, Any] | None:
+        """Genutzte Icon-Kürzel und installierte Icon-Bibliotheken (Fehler stoppen den Scan nie)."""
+        info = None
+        try:
+            entity_icons: list[tuple[str, str]] = []
+            try:
+                for ent in er.async_get(self.hass).entities.values():
+                    if getattr(ent, "icon", None) and not getattr(ent, "disabled_by", None):
+                        entity_icons.append((ent.entity_id, ent.icon))
+            except Exception as err:  # noqa: BLE001
+                _LOGGER.debug("Entitäten-Icons nicht lesbar: %s", err)
+            used = icon_usage(getattr(self, "_dash_cfgs", None) or [], entity_icons)
+            inst = await self.hass.async_add_executor_job(icon_scan_installed, self.hass.config.config_dir, list(used))
+            seen = self.checks.get("_seen_icon_libs") or []
+            info = {
+                "used": {p: {"n": s["n"], "icons": s["icons"]} for p, s in used.items()},
+                "installed": inst.get("prefixes") or {},
+                "libs": inst.get("libs") or [],
+                "seen": sorted(seen),
+                "dashboards_complete": bool(getattr(self, "_dash_complete", False)),
+            }
+        except Exception as err:  # noqa: BLE001
+            _LOGGER.debug("Icon-Bibliotheken nicht prüfbar: %s", err)
+            info = None
+        self._icon_info = info
+        return info
 
     async def _extra_checks(self, config_refs: dict[str, Any]) -> tuple[dict[str, Any] | None, dict[str, Any] | None]:
         """Öffentliche Dateien in www und Dashboard-Prüfungen (Fehler stoppen den Scan nie)."""

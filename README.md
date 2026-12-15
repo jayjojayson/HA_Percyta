@@ -652,7 +652,7 @@ How an AI gets them depends on where it runs:
   *AI tools*. This only works when an administrator chats in the app or browser – voice devices have no user, and
   Home Assistant rejects the request of a conversation agent with HA Percyta there. Best use a separate agent for chatting.
 
-Then just ask, e.g. *“Run a scan in HA Percyta”* (needs *Allow changes*), *“What needs care in my home?”*,
+Then just ask, e.g. *“Run a scan in Percyta”* or *“Let Percyta run a scan”* (needs *Allow changes*), *“What needs care in my home?”*,
 *“Where is light.kitchen used?”* or *“Which integrations have high-risk access?”*. The page **AI access** shows
 whether the MCP server is set up and in which conversation agents HA Percyta is ticked.
 
@@ -666,6 +666,12 @@ Always, whatever is set: secrets, API keys, token values and IP addresses are ne
 signed-in administrators only (never voice assistants without a user); no deleting or removing through the AI;
 every call (and every refused attempt) is logged.
 
+This also applies to Home Assistant's own general AI tools (e.g. the *Home Assistant* set in the MCP server, which
+can call any action, or Assist): the action `ha_percyta.scan`, the scan button and the interval select follow the
+settings above – a scan only with *Allow changes*, the interval never. An AI never gets the report from
+`ha_percyta.export`. What else the *Home Assistant* set may do (lights, scripts, restart …) is up to Home Assistant –
+if an AI should only reach HA Percyta, use its own address `/api/mcp/ha_percyta`.
+
 ### 🧪 Checks & exceptions (v1.3.0)
 
 **Care center › ⚙️ (top right) › Checks & exceptions**: switch off checks you do not care about, and exclude **floors**, **areas**
@@ -678,6 +684,10 @@ The **Labels** box on the same page shows all labels from Home Assistant – tic
 rated. It is the same setting as the label box in Reports and in the integration options; saving it starts a new scan.
 So you can set everything on one page.
 
+The **Icon libraries** box lists every icon prefix used in dashboards and entities with its state (built in,
+installed, loaded in the browser, not found). Exclude a whole library or single icons (e.g. an MDI icon only a newer
+frontend knows) – they are left out of *Icon library missing* and *icon does not exist*.
+
 ### 🆕 New checks (v1.3.0)
 
 - **Public files in www** – everything in `/config/www` can be fetched without login under `/local/…`. Sensitive
@@ -686,6 +696,11 @@ So you can set everything on one page.
 - **Batteries almost empty** (below 20 %).
 - **Dashboards:** icons the frontend does not have, themes that do not exist, links to views or dashboards that do
   not exist, visibility rules for removed users.
+- **Icon library missing:** icons with a prefix (e.g. `phu:`, `hue:`) in dashboards and entity settings whose icon
+  library is not installed (anymore) – they show no icon. HA Percyta finds icon libraries in `/config/www` (incl.
+  Marketplace/HACS) and `custom_components`; libraries the browser has loaded count as installed for 30 days.
+  Icon libraries from the Marketplace/HACS now count as *in use* as soon as one of their icons is used (before:
+  *unclear*).
 - **Biggest gain:** below the ring the care center shows which area raises the value the most – with a button to it.
 
 > **Expected log entry when replacing:** the recorder writes *“Cannot migrate history for

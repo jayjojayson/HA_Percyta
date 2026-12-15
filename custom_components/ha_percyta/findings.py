@@ -102,6 +102,7 @@ TYPE_SOURCES = {
     "dashboard_themes": "dashboard_extra",
     "dashboard_navigation": "dashboard_extra",
     "removed_users": "dashboard_extra",
+    "missing_icon_libs": "icon_libs",
 }
 BLUEPRINT_DOMAINS = ("automation", "script", "template")
 BATTERY_LOW = 20  # % – darunter gilt eine Batterie als fast leer
@@ -1772,7 +1773,19 @@ DASH_EXTRA = (
 )
 
 
-def _dash_extra_findings(data: dict[str, Any]) -> list[dict[str, Any]] | None:
+def _icon_excepted(icon: Any, checks: Mapping[str, Any] | None) -> bool:
+    """Icon bzw. seine Bibliothek unter „Prüfungen & Ausnahmen“ ausgenommen?"""
+    if not checks or not isinstance(icon, str):
+        return False
+    v = icon.strip().lower()
+    prefix = v.split(":", 1)[0] if ":" in v else ""
+    libs = set(checks.get("except_icon_libs") or [])
+    if prefix == "hass" and "mdi" in libs:
+        return True
+    return v in set(checks.get("except_icons") or []) or (bool(prefix) and prefix in libs)
+
+
+def _dash_extra_findings(data: dict[str, Any], checks: Mapping[str, Any] | None = None) -> list[dict[str, Any]] | None:
     """Icons, Themes, Navigation und Benutzer in Dashboards (je Art ein Befund über alle Dashboards)."""
     extra = data.get("dashboard_checks")
     if extra is None:
@@ -1780,6 +1793,8 @@ def _dash_extra_findings(data: dict[str, Any]) -> list[dict[str, Any]] | None:
     findings = []
     for key, ftype, issue in DASH_EXTRA:
         rows = extra.get(key) or []
+        if key == "icons":
+            rows = [r for r in rows if not _icon_excepted(r.get("value"), checks)]
         if not rows:
             continue
         items = [{"name": r["value"], "ref": r["value"], "kind": "dashboard_value", "issue": issue,
@@ -1791,6 +1806,33 @@ def _dash_extra_findings(data: dict[str, Any]) -> list[dict[str, Any]] | None:
                      items=items, details={"count": len(items)})
         )
     return findings
+
+
+def _icon_lib_findings(data: dict[str, Any], checks: Mapping[str, Any] | None = None) -> list[dict[str, Any]] | None:
+    """Icons, deren Icon-Bibliothek nicht (mehr) installiert ist – je Kürzel ein Eintrag."""
+    info = data.get("icon_libs")
+    if not isinstance(info, Mapping):
+        return None
+    from .icon_libs import missing_prefixes  # noqa: PLC0415
+
+    checks = checks or {}
+    used = info.get("used") or {}
+    missing = missing_prefixes(used, (info.get("installed") or {}).keys(), info.get("seen") or [],
+                               checks.get("except_icon_libs") or [], checks.get("except_icons") or [])
+    if not missing:
+        return []
+    items = []
+    for prefix, icons in sorted(missing.items()):
+        where = (used.get(prefix) or {}).get("icons") or {}
+        paths = []
+        for icon in icons[:6]:
+            spots = where.get(icon) or []
+            paths.append(icon + (" – " + ", ".join(spots[:2]) if spots else ""))
+        items.append({"name": f"{prefix}: ({len(icons)} Icons)", "ref": "iconlib:" + prefix, "kind": "icon_lib",
+                      "issue": "missing_icon_lib", "paths": paths, "icons": icons[:200], "prefix": prefix})
+    n_icons = sum(len(v) for v in missing.values())
+    return [_finding("missing_icon_libs", "missing_icon_libs", "config", "low", 75, "missing_icon_libs", "system",
+                     params={"count": len(items), "icons": n_icons}, items=items, details={"count": len(items)})]
 
 
 def _apply_checks(ctx: _Ctx, findings: list[dict[str, Any]], checks: Mapping[str, Any] | None) -> list[dict[str, Any]]:
@@ -2004,7 +2046,8 @@ def build_findings(
     run("blueprints", _blueprint_findings, hass, data)
     run("www", _www_findings, data)
     run("batteries", _battery_findings, hass, ctx)
-    run("dashboard_extra", _dash_extra_findings, data)
+    run("dashboard_extra", _dash_extra_findings, data, checks)
+    run("icon_libs", _icon_lib_findings, data, checks)
     try:
         findings = _apply_checks(ctx, findings, checks)
     except Exception as err:  # noqa: BLE001

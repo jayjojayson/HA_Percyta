@@ -751,8 +751,24 @@ def _register_ws(hass: HomeAssistant) -> None:
             hass.async_create_task(coordinator.async_request_refresh())
         connection.send_result(msg["id"], result)
 
+    @websocket_api.websocket_command(
+        {
+            vol.Required("type"): "ha_percyta/icon_libs_seen",
+            vol.Required("prefixes"): vol.All([vol.All(str, vol.Length(min=1, max=32))], vol.Length(max=100)),
+        }
+    )
+    @websocket_api.require_admin
+    @websocket_api.async_response
+    async def ws_icon_libs_seen(hass, connection, msg):
+        """Icon-Bibliotheken, die im Browser angemeldet sind (window.customIcons) – gelten 30 Tage als installiert."""
+        settings = hass.data.get(DOMAIN, {}).get("_settings")
+        changed = False
+        if settings is not None:
+            changed = await settings.async_mark_icon_libs(msg["prefixes"])
+        connection.send_result(msg["id"], {"changed": changed})
+
     for handler in (ws_scan_subscribe, ws_automation_test, ws_resolved_clear, ws_log_ack, ws_orphan_ok, ws_care_history, ws_build_env, ws_tts_clear, ws_hacs_remove,
-                    ws_care_summary, ws_settings_get, ws_settings_set):
+                    ws_care_summary, ws_settings_get, ws_settings_set, ws_icon_libs_seen):
         websocket_api.async_register_command(hass, handler)
 
     for handler in (ws_entity_disable, ws_entry_reload, ws_device_remove, ws_config_delete, ws_pending_cleanup):

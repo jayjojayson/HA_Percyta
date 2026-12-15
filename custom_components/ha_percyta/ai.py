@@ -24,6 +24,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+import sys
 from collections.abc import Mapping
 from datetime import datetime, timezone
 from typing import Any
@@ -85,6 +86,7 @@ FINDING_HINTS: dict[str, str] = {
     "public_www_files": "Files in /config/www – reachable without login under /local/.",
     "low_batteries": "Battery-powered devices with low battery.",
     "dashboard_icons": "Dashboards use icons the frontend does not have.",
+    "missing_icon_libs": "Dashboards or entities use icons of an icon library (e.g. installed via HACS) that is not installed (anymore).",
     "dashboard_themes": "Dashboards use themes that do not exist.",
     "dashboard_navigation": "Dashboard links to views that do not exist.",
     "removed_users": "Dashboards or automations reference users that no longer exist.",
@@ -550,7 +552,7 @@ def _specs() -> list[_Spec]:
               params=_paging(20)),
         _Spec("percyta_scan_info", "care", "When HA Percyta last scanned, whether a scan runs, auto-scan settings.", _t_scan_info),
         # --- ändernd ---
-        _Spec("percyta_start_scan", "changes", "Start a new HA Percyta scan.", _t_start_scan, changes=True),
+        _Spec("percyta_start_scan", "changes", "Start a new HA Percyta scan (also when the person says 'run a scan in Percyta' or 'let Percyta scan'). The result is ready after about a minute; then use percyta_care_status or percyta_scan_info.", _t_start_scan, changes=True),
         _Spec("percyta_set_finding_status", "changes",
               "Mark HA Percyta findings as open, known, snoozed (for some days) or hidden. Only changes HA Percyta's own list.",
               _t_finding_status, changes=True,
@@ -612,6 +614,7 @@ if AI_SUPPORTED:
                 await _audit(hass, user, self.spec, False, {"type": "not_allowed"})
                 return llm.ToolResult({"error": "not_allowed", "message": "HA Percyta's tools are for signed-in administrators only."}, True)
             if (reason := why_off(hass, self.spec)) is not None:
+                await _audit(hass, user, self.spec, False, {"type": "switched_off"})
                 return llm.ToolResult({"error": "switched_off", "message": reason}, True)
             try:
                 args = self.parameters(tool_input.tool_args or {})
@@ -633,8 +636,9 @@ if AI_SUPPORTED:
         async def async_get_api_instance(self, llm_context):
             tools = [PercytaTool(s) for s in TOOL_SPECS if why_off(self.hass, s) is None]
             if tools:
-                prompt = ("HA Percyta is a Home Assistant integration that checks permissions, privacy, data and maintenance "
-                          "of this home. Use its percyta_* tools for questions about what needs care, findings, where something "
+                prompt = ("HA Percyta (the person may just say \"Percyta\") is a Home Assistant integration that checks "
+                          "permissions, privacy, data and maintenance of this home. When the person mentions Percyta or HA Percyta, "
+                          "use its percyta_* tools – never Home Assistant actions of the ha_percyta domain. Use its percyta_* tools for questions about what needs care, findings, where something "
                           "is used, risky integrations/apps, storage/database and leftovers. Start with percyta_care_status.")
                 if not any(t.spec.changes for t in tools):
                     prompt += " The person allowed HA Percyta's tools only to look, not to change anything."
@@ -664,6 +668,94 @@ async def _audit(hass: HomeAssistant, user, spec: _Spec, ok: bool, args: dict[st
                               changes=spec.changes or None)
     except Exception as err:  # noqa: BLE001
         _LOGGER.debug("KI-Aufruf nicht protokollierbar: %s", err)
+
+
+# ---------------------------------------------------------------------- #
+# Sperre für Dienste/Entitäten von HA Percyta, wenn eine KI sie aufruft
+# ---------------------------------------------------------------------- #
+# Home Assistant hat eigene KI-Werkzeuge (z. B. „Home Assistant“ mit call_action, Assist mit
+# Intents, Skript-Werkzeuge). Damit könnte eine KI ha_percyta.scan, ha_percyta.export, den Scan-Knopf
+# oder die Intervall-Auswahl auch an der Schnittstelle „HA Percyta“ vorbei aufrufen. Solche Aufrufe
+# kommen immer aus dem async_call eines llm.Tool bzw. llm.APIInstance (blocking, in derselben
+# Aufrufkette) – das prüfen wir hier und wenden dieselben Einstellungen an wie für die eigenen Werkzeuge.
+def _ai_caller_types() -> tuple[type, ...]:
+    try:
+        from homeassistant.helpers import llm as _llm  # noqa: PLC0415
+    except Exception:  # noqa: BLE001
+        return ()
+    return tuple(t for t in (getattr(_llm, "Tool", None), getattr(_llm, "APIInstance", None)) if isinstance(t, type))
+
+
+def called_by_ai() -> bool:
+    """True, wenn der laufende Aufruf aus einem KI-Werkzeug von Home Assistant kommt (MCP, Assist, call_action …)."""
+    types = _ai_caller_types()
+    if not types:
+        return False
+    try:
+        frame = sys._getframe(1)  # noqa: SLF001
+    except Exception:  # noqa: BLE001
+        return False
+    for _ in range(400):
+        if frame is None:
+            break
+        try:
+            obj = frame.f_locals.get("self")
+        except Exception:  # noqa: BLE001
+            obj = None
+        if obj is not None and isinstance(obj, types):
+            return True
+        frame = frame.f_back
+    return False
+
+
+def ai_block_reason(hass: HomeAssistant, what: str) -> str | None:
+    """Grund, warum eine KI diesen Weg nicht nutzen darf – oder None.
+
+    what: "scan" (Dienst ha_percyta.scan / Scan-Knopf), "export" (Bericht), "interval" (Auswahl Scan-Intervall).
+    """
+    settings = get_settings(hass)
+    ai = settings.ai if settings is not None else {"enabled": False}
+    if what == "export":
+        return ("HA Percyta gives its report to AI agents only through its own percyta_* tools "
+                "(no secrets, tokens or IP addresses). Use those instead.")
+    if not ai.get("enabled"):
+        return "AI access is switched off in HA Percyta (Settings → AI access)."
+    if not ai.get("allow_changes"):
+        return ("HA Percyta only lets AI agents look, not change anything – this also applies to its actions, "
+                "button and select. The person can allow changes in HA Percyta.")
+    if what == "scan" and "percyta_start_scan" in (ai.get("tools_off") or []):
+        return "Starting a scan is switched off in HA Percyta's AI access settings."
+    if what == "interval":
+        return "The scan interval can only be changed by the person in HA Percyta, not by an AI agent."
+    return None
+
+
+async def async_guard_ai(hass: HomeAssistant, context: Any, what: str, label: str) -> None:
+    """Wirft HomeAssistantError, wenn eine KI diesen Weg nicht nutzen darf (abgewiesene Versuche ins Protokoll)."""
+    if not called_by_ai():
+        return
+    reason = ai_block_reason(hass, what)
+    if reason is None:
+        return
+    from homeassistant.exceptions import HomeAssistantError  # noqa: PLC0415
+
+    from .panel_setup import _get_tools  # noqa: PLC0415
+
+    user = None
+    try:
+        user_id = getattr(context, "user_id", None)
+        user = await hass.auth.async_get_user(user_id) if user_id else None
+    except Exception:  # noqa: BLE001
+        user = None
+    tools = _get_tools(hass)
+    if tools is not None:
+        try:
+            await tools.async_log(getattr(user, "name", None) or getattr(user, "id", None), "ai_tool", False,
+                                  tool=label, target=label + " · not_allowed", changes=(what != "export") or None)
+        except Exception as err:  # noqa: BLE001
+            _LOGGER.debug("KI-Aufruf nicht protokollierbar: %s", err)
+    _LOGGER.info("HA Percyta: KI-Aufruf von %s abgewiesen", label)
+    raise HomeAssistantError(reason)
 
 
 @callback
