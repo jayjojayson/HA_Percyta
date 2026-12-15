@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HA Percyta – Dokumentation</title>
+<meta name="description" content="Dokumentation von HA Percyta für Home Assistant: Pflege-Center, Reports, Prüfungen &amp; Ausnahmen, KI-Zugriff über MCP und Assist, Dashboard-Card, Datenbank-Werkzeuge und Sicherheit.">
+<link rel="icon" href="img/logo.png">
+<link rel="alternate" hreflang="en" href="index.html">
+<link rel="alternate" hreflang="de" href="de.html">
+<script>
+  (function () {
+    var s = window.localStorage, theme = null, lang = null;
+    try { theme = s.getItem('hp-doc-theme'); lang = s.getItem('hp-doc-lang'); } catch (e) {}
+    if (theme === 'dark' || (!theme && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.setAttribute('data-theme', 'dark');
+    if ('de' === 'en' && !lang && /^de\b/i.test(navigator.language || '')) location.replace('de.html' + location.hash);
+  })();
+</script>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --panel2: #f1f3f6; --line: #e2e5ea; --line2: #cdd2da; --text: #1b1e24; --muted: #59606c; --faint: #8a909b;
+    --body: #2c3038; --soft: #3b404a;
+    --accent: #f5b938; --accent-ink: #2a2006; --acc-bg: #fff3d4; --acc-fg: #8a5a00; --blue: #1a66d2; --code: #f6f7f9; --code-fg: #2c3038;
+    --chip-code: #eef0f3; --inline-code: #8a4b00; --quote: #f1f3f6; --lbl-bg: #e5efff; --shot-bg: #e9ecf0; --shadow: 0 24px 60px rgba(20, 30, 50, .18);
+    --y-k: #0b5cad; --y-s: #2f7d1f; --y-n: #b45309; --y-b: #8b2fc9; --y-c: #8a909b;
+    --r: 14px; --side: 268px;
+    color-scheme: light;
+  }
+  [data-theme="dark"] {
+    --bg: #0e1014; --panel: #161920; --panel2: #1b1f27; --line: #262b35; --line2: #3a4150; --text: #e7e9ee; --muted: #9aa1ae; --faint: #6c7381;
+    --body: #d3d7de; --soft: #c6cad2;
+    --accent: #ffcf5c; --accent-ink: #2a2006; --acc-bg: #262116; --acc-fg: #ffcf5c; --blue: #6cb6ff; --code: #12151b; --code-fg: #d8dbe1;
+    --chip-code: #232833; --inline-code: #f0d79a; --quote: #1a1e26; --lbl-bg: #1d2a3a; --shot-bg: #000; --shadow: 0 30px 80px rgba(0, 0, 0, .5);
+    --y-k: #8fc3ff; --y-s: #b6e3a0; --y-n: #ffc178; --y-b: #e9a0ff; --y-c: #6c7381;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 24px; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15.5px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+  a { color: var(--blue); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code { font: 0.88em/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--chip-code); padding: 1px 6px; border-radius: 6px; color: var(--inline-code); }
+  img { max-width: 100%; }
+  h1, h2, h3, h4 { line-height: 1.25; letter-spacing: -0.01em; }
+
+  /* ---------- Seitenleiste ---------- */
+  .side { position: fixed; inset: 0 auto 0 0; width: var(--side); background: var(--panel); border-right: 1px solid var(--line); display: flex; flex-direction: column; z-index: 20; }
+  .brand { padding: 20px 20px 14px; display: flex; gap: 11px; align-items: center; }
+  .logo { width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(140deg, #ffd770, #ff9f43); display: grid; place-items: center; font-size: 20px; flex: none; }
+  .brand b { display: block; font-size: 15px; }
+  .brand span { color: var(--muted); font-size: 12.5px; }
+  .search { margin: 0 16px 10px; position: relative; }
+  .search input { width: 100%; background: var(--bg); border: 1px solid var(--line); color: var(--text); border-radius: 10px; padding: 9px 12px 9px 34px; font: inherit; font-size: 14px; outline: none; }
+  .search input:focus { border-color: var(--line2); }
+  .search svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); opacity: .55; }
+  .nav { overflow-y: auto; padding: 4px 10px 24px; flex: 1; scrollbar-width: thin; }
+  .nav a { display: block; color: var(--muted); padding: 5px 10px; border-radius: 8px; font-size: 14px; }
+  .nav a:hover { background: var(--panel2); color: var(--text); text-decoration: none; }
+  .nav a.on { background: var(--acc-bg); color: var(--acc-fg); }
+  .nav .sec { color: var(--text); font-weight: 500; }
+  .ng { margin: 2px 0 6px 10px; }
+  .ngt { font-size: 11.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--faint); padding: 8px 10px 3px; }
+  .nav .hide { display: none; }
+  .menu { display: none; }
+
+  .tools { position: fixed; top: 14px; right: 18px; z-index: 25; display: flex; gap: 8px; }
+  .tool { display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 12px; border-radius: 11px; background: var(--panel); border: 1px solid var(--line); color: var(--text); font: 500 14px/1 system-ui, sans-serif; cursor: pointer; box-shadow: 0 2px 10px rgba(0,0,0,.06); }
+  .tool:hover { text-decoration: none; border-color: var(--line2); }
+  #themebtn { width: 38px; padding: 0; justify-content: center; }
+  .i-sun { display: none; }
+  [data-theme="dark"] .i-sun { display: block; }
+  [data-theme="dark"] .i-moon { display: none; }
+
+  /* ---------- Inhalt ---------- */
+  main { margin-left: var(--side); }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 40px 80px; }
+  section.page { padding-top: 56px; }
+  section.page > h2 { font-size: 30px; margin: 0 0 6px; }
+  .lead { color: var(--muted); font-size: 17px; margin: 0 0 26px; max-width: 760px; }
+  .page h3 { font-size: 19px; margin: 30px 0 10px; }
+
+  .hero { padding: 64px 0 20px; display: grid; grid-template-columns: 1fr 1.15fr; gap: 44px; align-items: center; }
+  .hero h1 { font-size: 46px; margin: 14px 0 14px; letter-spacing: -0.025em; }
+  .hero p { color: var(--muted); font-size: 17.5px; margin: 0 0 24px; }
+  .pill { display: inline-flex; gap: 8px; align-items: center; background: var(--acc-bg); color: var(--acc-fg); border-radius: 99px; padding: 4px 12px; font-size: 13px; font-weight: 500; }
+  .btns { display: flex; gap: 10px; flex-wrap: wrap; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: 11px; font-weight: 500; font-size: 15px; background: var(--panel2); color: var(--text); border: 1px solid var(--line); }
+  .btn.pri { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .btn:hover { text-decoration: none; filter: brightness(1.08); }
+  .hero-img { border-radius: 16px; border: 1px solid var(--line); box-shadow: var(--shadow); overflow: hidden; line-height: 0; }
+  .hero-img img { display: block; width: 100%; height: auto; }
+  .stats { display: flex; gap: 28px; margin-top: 28px; color: var(--muted); font-size: 14px; }
+  .stats b { white-space: nowrap; display: block; color: var(--text); font-size: 22px; }
+
+  .feats { display: grid; grid-template-columns: repeat(auto-fill, minmax(255px, 1fr)); gap: 14px; }
+  .feat { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 18px 18px 14px; }
+  .feat .fi { font-size: 24px; }
+  .feat h3 { font-size: 16px; margin: 8px 0 6px; }
+  .feat p { margin: 0; color: var(--muted); font-size: 14.2px; }
+
+  .steps { counter-reset: s; display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+  .steps li { counter-increment: s; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px 14px 58px; position: relative; }
+  .steps li::before { content: counter(s); position: absolute; left: 16px; top: 13px; width: 28px; height: 28px; border-radius: 50%; background: var(--acc-bg); color: var(--acc-fg); display: grid; place-items: center; font-weight: 600; font-size: 14px; }
+  .cols2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .box { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 18px 20px; }
+  .box h3 { margin-top: 0; }
+  .box ol { padding-left: 20px; margin: 8px 0 0; }
+  .box li { margin: 4px 0; }
+
+  /* Markdown-Inhalte */
+  .md p, .md li { color: var(--body); }
+  .md ul, .md ol { padding-left: 22px; }
+  .md li { margin: 5px 0; }
+  .md blockquote { margin: 16px 0; padding: 12px 16px; background: var(--quote); border-radius: 12px; color: var(--muted); }
+  .md blockquote p { margin: 0; color: inherit; }
+  .md details { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 16px; margin: 12px 0; }
+  .md summary { cursor: pointer; }
+  .tbl { overflow-x: auto; margin: 14px 0; border: 1px solid var(--line); border-radius: 12px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: var(--panel2); font-weight: 600; color: var(--text); }
+  tr:last-child td { border-bottom: 0; }
+  td { color: var(--body); }
+  .md img { border-radius: 10px; }
+
+  .code { position: relative; margin: 14px 0; }
+  .code pre { margin: 0; background: var(--code); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; overflow-x: auto; }
+  .code pre code { background: none; padding: 0; color: var(--code-fg); font-size: 13.2px; line-height: 1.55; }
+  .copy { position: absolute; top: 8px; right: 8px; background: var(--panel2); color: var(--muted); border: 1px solid var(--line); border-radius: 8px; font: 12px/1 system-ui, sans-serif; padding: 6px 9px; cursor: pointer; opacity: 0; transition: opacity .15s; }
+  .code:hover .copy, .copy:focus { opacity: 1; }
+  .y-k { color: var(--y-k); } .y-s { color: var(--y-s); } .y-n { color: var(--y-n); } .y-b { color: var(--y-b); } .y-c { color: var(--y-c); }
+
+  /* ---------- Elemente ---------- */
+  .ovs { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 12px; margin-bottom: 10px; }
+  .ov { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 8px 8px 10px; display: flex; flex-direction: column; gap: 4px; color: var(--text); }
+  .ov:hover { text-decoration: none; border-color: var(--line2); }
+  .ovimg { height: 92px; border-radius: 8px; background: var(--shot-bg); display: grid; place-items: center; overflow: hidden; }
+  .ovimg img { width: 100%; height: 100%; object-fit: contain; padding: 6px; }
+  .ovph { color: var(--faint); font-size: 13px; }
+  .ovn { font-weight: 500; font-size: 14px; padding: 2px 4px 0; }
+  .ov code { align-self: flex-start; margin-left: 4px; font-size: 11.5px; }
+
+  h2.grp { font-size: 13px; text-transform: uppercase; letter-spacing: .1em; color: var(--faint); margin: 48px 0 0; font-weight: 600; }
+  .el { border-top: 1px solid var(--line); padding: 34px 0 10px; }
+  h2.grp + .el { border-top: 0; padding-top: 14px; }
+  .el-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px 14px; margin-bottom: 18px; }
+  .el-head h3 { font-size: 25px; margin: 0; }
+  .el-head .type { font-size: 13px; }
+  .chips { display: flex; gap: 8px; margin-left: auto; }
+  .chip { background: var(--panel2); border: 1px solid var(--line); color: var(--muted); font-size: 12.5px; padding: 3px 10px; border-radius: 99px; white-space: nowrap; }
+  .el-grid { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 30px; align-items: start; }
+  .el-main > :first-child { margin-top: 0; }
+  .shots { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); align-items: start; gap: 14px; margin-bottom: 14px; }
+  .shots figure { margin: 0; min-width: 0; }
+  .shots img { display: block; border-radius: 14px; border: 1px solid var(--line); background: var(--shot-bg); cursor: zoom-in; width: 100%; height: auto; }
+  .shots:has(> figure:only-child) { display: block; }
+  :root:not([data-theme="dark"]) .v-dk, [data-theme="dark"] .v-lt { display: none !important; }
+  .shots figure:only-child img { width: auto; max-width: 100%; max-height: 520px; }
+  figcaption { color: var(--faint); font-size: 13px; margin-top: 6px; }
+  .noshot { background: var(--panel); border: 1px dashed var(--line2); border-radius: 14px; padding: 34px 20px; color: var(--muted); text-align: center; width: 100%; }
+  .data { color: var(--muted); font-size: 14.2px; }
+  .data .lbl { display: inline-block; background: var(--lbl-bg); color: var(--blue); border-radius: 6px; padding: 0 7px; font-size: 12.5px; margin-right: 4px; }
+  .el-opts { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 6px 0 10px; position: sticky; top: 66px; max-height: calc(100vh - 84px); overflow-y: auto; scrollbar-width: thin; }
+  .el-opts h4 { margin: 10px 18px 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--faint); }
+  .opt { padding: 10px 18px; border-top: 1px solid var(--line); }
+  .opt:first-of-type { border-top: 0; }
+  .on { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .on code { color: var(--acc-fg); background: var(--acc-bg); }
+  .def { font-size: 12.5px; color: var(--muted); }
+  .def::before { content: "default "; color: var(--faint); }
+  .def code { color: var(--body); background: var(--chip-code); }
+  .od { font-size: 14px; color: var(--soft); margin-top: 3px; }
+  .common { font-size: 13px; color: var(--faint); margin: 10px 18px 2px; }
+  .muted { color: var(--muted); padding: 0 18px; }
+  #common .opts { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); max-width: 760px; }
+  .callout { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 4px 20px; margin: 18px 0 6px; }
+  .callout h3 { margin: 14px 0 0; font-size: 16px; }
+  .noresult { display: none; color: var(--muted); padding: 30px 0; }
+
+  footer { border-top: 1px solid var(--line); margin-top: 60px; padding: 26px 0; color: var(--faint); font-size: 13.5px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+
+  /* Lightbox */
+  .lb { position: fixed; inset: 0; background: rgba(5,6,8,.85); display: none; place-items: center; z-index: 50; cursor: zoom-out; padding: 30px; }
+  .lb.open { display: grid; }
+  .lb img { max-width: 100%; max-height: 100%; border-radius: 12px; }
+
+  @media (max-width: 1100px) {
+    .el-grid { grid-template-columns: 1fr; }
+    .el-opts { position: static; max-height: none; }
+    .hero { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 860px) {
+    :root { --side: 0px; }
+    .side { transform: translateX(-100%); width: 280px; transition: transform .2s; }
+    body.nav-open .side { transform: none; box-shadow: 0 0 60px rgba(0,0,0,.6); }
+    .menu { display: grid; place-items: center; position: fixed; top: 12px; left: 12px; z-index: 30; width: 42px; height: 42px; border-radius: 12px; background: var(--panel2); border: 1px solid var(--line); color: var(--text); cursor: pointer; }
+    .wrap { padding: 0 18px 60px; }
+    .tools { top: 12px; right: 12px; }
+    .tool span { display: none; }
+    .tool.lang { width: 42px; padding: 0; justify-content: center; }
+    .tool { height: 42px; }
+    #themebtn { width: 42px; }
+    .hero { padding-top: 70px; }
+    .hero h1 { font-size: 36px; }
+    .cols2 { grid-template-columns: 1fr; }
+    .chips { margin-left: 0; }
+  }
+
+  .logo { background: none; overflow: hidden; }
+  .logo img { width: 36px; height: 36px; display: block; }
+  .note { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--blue); border-radius: 12px; padding: 12px 16px; margin: 16px 0; color: var(--body); font-size: 14.5px; }
+  .note.n-warn { border-left-color: var(--accent); background: var(--acc-bg); color: var(--body); }
+  .shots img { cursor: zoom-in; }
+  .shots { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); margin: 16px 0; }
+  .shots figure:only-child img { max-height: none; width: 100%; }
+  .page h3 { margin-top: 34px; }
+  .md .steps { padding-left: 0; }
+  .hero-logo { width: 74px; height: 74px; border-radius: 18px; display: block; margin-bottom: 4px; }
+  section.page.hide { display: none; }
+  .cols2 > *, .box, .shots figure { min-width: 0; }
+  .md li code, .md p code, td code { overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<button class="menu" type="button" aria-label="Menu" onclick="document.body.classList.toggle('nav-open')">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+</button>
+<div class="tools">
+  <a class="tool lang" id="langlink" href="index.html" hreflang="en" title="Read this documentation in English"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span>English</span></a>
+  <button class="tool" id="themebtn" type="button" title="Zwischen hell und dunkel wechseln" aria-label="Zwischen hell und dunkel wechseln">
+    <svg class="i-moon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+    <svg class="i-sun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+  </button>
+</div>
+<aside class="side">
+  <div class="brand"><div class="logo"><img src="img/logo.png" alt=""></div><div><b>HA Percyta</b><span>Dokumentation · v1.3.0</span></div></div>
+  <div class="search">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="q" type="search" placeholder="Suchen …" autocomplete="off">
+  </div>
+  <nav class="nav" id="nav">
+    <a class="sec" href="#top">Überblick</a>
+    <a class="sec" href="#features" data-k="funktionen">Funktionen</a><a class="sec" href="#installation" data-k="installation">Installation</a><a class="sec" href="#options" data-k="optionen">Optionen</a><a class="sec" href="#overview" data-k="die übersicht">Die Übersicht</a><a class="sec" href="#care-center" data-k="pflege-center">Pflege-Center</a><a class="sec" href="#reports" data-k="reports">Reports</a><a class="sec" href="#checks" data-k="prüfungen &amp;amp; ausnahmen">Prüfungen &amp; Ausnahmen</a><a class="sec" href="#ai" data-k="ki-zugriff">KI-Zugriff</a><a class="sec" href="#card" data-k="dashboard-card &amp;amp; badge">Dashboard-Card &amp; Badge</a><a class="sec" href="#database" data-k="datenbank-werkzeuge">Datenbank-Werkzeuge</a><a class="sec" href="#security" data-k="secrets &amp;amp; sicherheit">Secrets &amp; Sicherheit</a><a class="sec" href="#more" data-k="marketplace, esphome &amp;amp; mehr">Marketplace, ESPHome &amp; mehr</a><a class="sec" href="#entities" data-k="entitäten, dienste &amp;amp; events">Entitäten, Dienste &amp; Events</a><a class="sec" href="#troubleshooting" data-k="fehlerbehebung">Fehlerbehebung</a><a class="sec" href="#credits" data-k="credits">Credits</a>
+  </nav>
+</aside>
+<main>
+<div class="wrap">
+
+<section class="hero" id="top">
+  <div>
+    <img class="hero-logo" src="img/logo.png" alt="HA Percyta">
+    <span class="pill">Home Assistant · Integration · v1.3.0</span>
+    <h1>HA Percyta</h1>
+    <p>Berechtigungs-, Datenschutz- &amp; Daten-Center für Home Assistant – und das Pflege-Werkzeug für dein ganzes System. HA Percyta prüft Integrationen, Apps, Automationen, Dashboards, Datenbank und mehr lokal, zeigt, was Pflege braucht – und hilft dir mit einem Klick beim Beheben.</p>
+    <div class="btns">
+      <a class="btn pri" href="#installation">Installieren</a>
+      <a class="btn" href="#care-center">Pflege-Center</a>
+      <a class="btn" href="#ai">KI-Zugriff</a>
+      <a class="btn" href="https://github.com/jayjojayson/HA_Percyta">GitHub</a>
+    </div>
+    <div class="stats"><div><b>35+</b>Prüfungen</div><div><b>100 %</b>lokal</div><div><b>DE · EN</b>Sprachen</div></div>
+  </div>
+  <div class="hero-img"><img class="v-dk" src="img/de/care.webp" alt="Pflege-Center von HA Percyta"><img class="v-lt" src="img/de/light/care.webp" alt="Pflege-Center von HA Percyta"></div>
+</section>
+<section class="page md" id="features"><h2>Funktionen</h2><p class="lead">HA Percyta läuft komplett in Home Assistant und liest alles lokal – kein Token, keine URL, keine Cloud. Scans lesen nur; geändert wird nur über Buttons, die du selbst drückst – mit Erklärung, Vorschau und, wo es darauf ankommt, vorher einem Backup.</p><div class="feats"><div class="feat"><div class="fi">🧽</div><h3>Pflege-Center</h3><p>Pflegebedarf in % mit „Warum?“, Verlauf, „Das bringt am meisten“ und einer Kachel je Thema – jeweils mit direkter Aktion.</p></div><div class="feat"><div class="fi">🧭</div><h3>Reports</h3><p>Jeder Befund mit Beobachtung, Ursache, Auswirkung und Lösung Schritt für Schritt – plus Button an die richtige Stelle in HA.</p></div><div class="feat"><div class="fi">🛡️</div><h3>Risiko & Datenschutz</h3><p>Integrationen und Apps nach niedrig/mittel/hoch bewertet: GPS, Kamera, Cloud, Root/Supervisor, gespeicherte Secrets.</p></div><div class="feat"><div class="fi">🤖</div><h3>Automationen</h3><p>Ungültige Konfiguration, Fehler beim Ausführen, übersprungene Läufe, kaputte Verweise, nie ausgelöst.</p></div><div class="feat"><div class="fi">🗄️</div><h3>Datenbank-Werkzeuge</h3><p>Entitäten samt Verlauf ersetzen oder umbenennen, Daten löschen, bereinigen & verkleinern – mit Backup und Live-Fortschritt.</p></div><div class="feat"><div class="fi">🧪</div><h3>Prüfungen & Ausnahmen</h3><p>Prüfungen abschalten, Etagen, Bereiche, Objekte, Labels, Icon-Bibliotheken oder einzelne Icons ausnehmen.</p></div><div class="feat"><div class="fi">✨</div><h3>KI-Zugriff</h3><p>Eigene KI-Werkzeuge für den MCP-Server und Assist – standardmäßig aus, standardmäßig nur lesend, jeder Aufruf protokolliert.</p></div><div class="feat"><div class="fi">📊</div><h3>Dashboard-Card</h3><p>Pflege-Center als Card und Badge im Karten-Dialog – ohne Ressource.</p></div><div class="feat"><div class="fi">🔐</div><h3>Secrets</h3><p>API-Keys und Tokens werden auf dem Server maskiert; einen Wert anzeigen geht nur als Admin, zeitlich begrenzt und protokolliert.</p></div><div class="feat"><div class="fi">📦</div><h3>Marketplace / HACS</h3><p>Ungenutzte Integrationen, Cards und Icon-Bibliotheken – direkt im Panel deinstallieren.</p></div><div class="feat"><div class="fi">💾</div><h3>Speicher & System</h3><p>Speicher, CPU, RAM, größte Verbraucher, App-Daten, ESPHome-Build-Dateien, TTS-Cache.</p></div><div class="feat"><div class="fi">❗</div><h3>Log-Fehler mit Diagnose</h3><p>Wichtige Fehler aus dem System-Log mit betroffener Integration, möglicher Ursache und nächsten Schritten.</p></div></div></section>
+<section class="page md" id="installation"><h2>Installation</h2><p class="lead">HA Percyta ist eine Custom-Integration. Installiere sie über HACS (Marketplace) oder kopiere sie von Hand.</p><div class="cols2"><div class="box"><h3>HACS / Marketplace (empfohlen)</h3><p>Öffne das Repository direkt mit diesem Button und klicke auf <b>Herunterladen</b>:</p><p><a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=jayjojayson&amp;repository=HA_Percyta&amp;category=integration"><img src="https://my.home-assistant.io/badges/hacs_repository.svg" alt="Open in HACS"></a></p><p>Oder von Hand hinzufügen:</p><ol><li><b>HACS</b> in Home Assistant öffnen.</li><li>Drei Punkte oben rechts → <b>Benutzerdefinierte Repositories</b>.</li><li><code>https://github.com/jayjojayson/HA_Percyta</code> eintragen, Typ <b>Integration</b>.</li><li><b>HA Percyta</b> installieren und Home Assistant neu starten.</li></ol></div><div class="box"><h3>Manuell</h3><ol><li><code>ha_percyta.zip</code> aus dem <a href="https://github.com/jayjojayson/HA_Percyta/releases">neuesten Release</a> laden.</li><li>Nach <code>/config/custom_components/ha_percyta/</code> entpacken (die <code>manifest.json</code> liegt oben).</li><li>Home Assistant neu starten.</li></ol></div></div><h3>Einrichten</h3><ol class="steps"><li><b>Einstellungen → Geräte &amp; Dienste → Integration hinzufügen → HA Percyta</b>.</li><li>Standardwerte übernehmen oder Optionen anpassen (siehe unten) und speichern.</li><li><b>HA Percyta</b> in der Seitenleiste öffnen – der erste Scan startet sofort (sonst etwa 60 Sekunden nach dem Start von Home Assistant).</li><li>Nach jedem Update Home Assistant neu starten und das Browser-Fenster neu laden.</li></ol><div class="note n-info">Zusätzliche Python-Pakete sind nicht nötig. Das Panel ist für Administratoren; die Dashboard-Card funktioniert auch für andere Benutzer. Der KI-Zugriff braucht Home Assistant 2026.11 oder neuer.</div></section>
+<section class="page md" id="options"><h2>Optionen</h2><p class="lead">Alle Optionen haben sinnvolle Standardwerte und lassen sich jederzeit über <b>Konfigurieren</b> an der Integration ändern.</p><div class="tbl"><table><thead><tr><th>Option</th><th>Bedeutung</th><th>Standard</th></tr></thead><tbody><tr><td>Apps einbeziehen</td><td>Apps über den Supervisor prüfen (HA OS / Supervised)</td><td>✅</td></tr><tr><td>API-Keys erkennen</td><td>Gespeicherte Zugangsdaten in Integrationsdaten finden</td><td>✅</td></tr><tr><td>Fehler aus dem System-Log</td><td>Wichtige Fehler einbeziehen (keine Warnungen)</td><td>✅</td></tr><tr><td>Speicher, CPU &amp; RAM auswerten</td><td>System- und Speichernutzung erfassen</td><td>✅</td></tr><tr><td>Secrets anzeigen erlauben</td><td>Admins dürfen einen einzelnen Wert anzeigen/kopieren (protokolliert); überall sonst bleibt er maskiert</td><td>✅</td></tr><tr><td>Labels, deren Objekte nicht bewertet werden</td><td>z. B. <i>Saisonal</i> – auch im Panel einstellbar</td><td>–</td></tr><tr><td>Bericht schreiben</td><td>Markdown-Bericht je Scan (die letzten 20 bleiben)</td><td>✅</td></tr><tr><td>Auto-Scan / Intervall</td><td>Regelmäßig scannen (auch über die Auswahl auf der Geräteseite)</td><td>aus · 3600 s</td></tr></tbody></table></div></section>
+<section class="page md" id="overview"><h2>Die Übersicht</h2><p class="lead">Das Panel startet mit den Kennzahlen, Risiko &amp; Datenschutz, einer Vorschau des Pflege-Centers und allen Boxen als kompakte Liste in zwei Gruppen – <i>Sicherheit &amp; Datenschutz</i> und <i>System &amp; Details</i>.</p><div class="shots"><figure><img class="v-dk" src="img/de/overview.webp" alt="Übersicht von HA Percyta" loading="lazy"><img class="v-lt" src="img/de/light/overview.webp" alt="Übersicht von HA Percyta" loading="lazy"></figure></div><ul><li><b>Kennzahlen</b> führen direkt zur passenden Seite in Home Assistant.</li><li><b>Risiko &amp; Datenschutz:</b> Verteilung aller Integrationen und Apps mit „Warum?“-Erklärung. Die Stufe lässt sich je Integration anpassen.</li><li><b>Boxen:</b> Integrationen, Apps, Systemzugriffe &amp; Datenfluss, Cloud-Datenfluss, Secrets, Benutzer, Tokens, Speicher &amp; System, Inventar, Reports, Datenbank, ESPHome &amp; Build-Dateien, Marketplace, wichtige Fehler.</li><li><b>Ansicht:</b> Einzeln oder Akkordeon, breit oder schmal, globale Suche über alle Tabellen, sortierbare Spalten, Download als MD/HTML. Die Ansicht wird gemerkt.</li><li><b>Neu seit dem letzten Scan:</b> neue Integrationen, Apps, Cards, Blueprints und Benutzer werden markiert; ein Sensor und ein Event ermöglichen Automationen.</li></ul><div class="shots"><figure><img class="v-dk" src="img/de/system.webp" alt="Speicher &amp; System" loading="lazy"><img class="v-lt" src="img/de/light/system.webp" alt="Speicher &amp; System" loading="lazy"><figcaption>Speicher &amp; System mit den größten Speicher-Verbrauchern</figcaption></figure><figure><img class="v-dk" src="img/de/errors.webp" alt="Wichtige Fehler" loading="lazy"><img class="v-lt" src="img/de/light/errors.webp" alt="Wichtige Fehler" loading="lazy"><figcaption>Wichtige Fehler – ein Klick öffnet die Diagnose</figcaption></figure></div></section>
+<section class="page md" id="care-center"><h2>Pflege-Center</h2><p class="lead">Die Wartungs-Ansicht deines Systems: Wie viel zu tun ist, wo es am meisten bringt – und eine Kachel je Thema mit direkter Aktion.</p><div class="shots"><figure><img class="v-dk" src="img/de/care.webp" alt="Pflege-Center" loading="lazy"><img class="v-lt" src="img/de/light/care.webp" alt="Pflege-Center" loading="lazy"></figure></div><h3>Pflegebedarf (0–100 %)</h3><p>0 % heißt: alles in Ordnung. Jeder Bereich wird relativ zur Größe deiner Installation bewertet und hat ein festes Höchstgewicht (zusammen 100 Punkte). Die Farbe folgt dem Wert: bis 10 % grün, bis 35 % gelb, bis 60 % orange, darüber rot. <b>Warum?</b> zeigt, wie der Wert zustande kommt – ein Klick auf eine Zeile springt zur Kachel.</p><div class="tbl"><table><thead><tr><th>Bereich</th><th>Max. Punkte</th><th>Volles Gewicht ab</th></tr></thead><tbody><tr><td>Nicht verfügbare Entitäten</td><td>20</td><td>20 % aller Entitäten</td></tr><tr><td>Integrationen mit Fehler</td><td>15</td><td>10 % aller Integrationen</td></tr><tr><td>Automationen/Skripte mit Problemen</td><td>15</td><td>20 % aller Automationen + Skripte</td></tr><tr><td>Verwaiste Entitäten + Geräte</td><td>10</td><td>5 % der Entitäten/Geräte</td></tr><tr><td>Speicherbelegung</td><td>10</td><td>ab 80 %, voll bei 95 %</td></tr><tr><td>Datenleichen in der Datenbank</td><td>5</td><td>20 % aller Zeilen</td></tr><tr><td>Alter des letzten Backups</td><td>5</td><td>ab 7 Tagen, voll bei 30 Tagen</td></tr><tr><td>Ungenutzte Tokens</td><td>5</td><td>25 % aller Tokens</td></tr><tr><td>Offene Reparaturen</td><td>5</td><td>10</td></tr><tr><td>Fehler im Log</td><td>5</td><td>20</td></tr><tr><td>Ausstehende Updates</td><td>5</td><td>10</td></tr></tbody></table></div><div class="note n-info">Die Gewichtung ist eine Faustregel von HA Percyta, kein offizieller Home-Assistant-Wert.</div><div class="shots"><figure><img class="v-dk" src="img/de/care-why.webp" alt="Warum? – so entsteht der Wert" loading="lazy"><img class="v-lt" src="img/de/light/care-why.webp" alt="Warum? – so entsteht der Wert" loading="lazy"><figcaption>„Warum?“ erklärt den Wert – jede Zeile springt zur Kachel</figcaption></figure></div><h3>Verlauf &amp; „Das bringt am meisten“</h3><ul><li><b>Verlauf:</b> ein Wert je Scan (bis zu 120), gespeichert in Home Assistant – auch wenn du das Panel nicht öffnest. Darüberfahren oder Antippen zeigt Wert und Zeitpunkt jedes Scans.</li><li><b>Das bringt am meisten:</b> der Bereich, der den Wert am stärksten erhöht – mit Button direkt dorthin.</li><li><b>Kacheln:</b> Datenleichen, verwaiste Entitäten und Geräte, nicht verfügbare Entitäten, Integrationen mit Fehler, Automationen mit Problemen, Befunde, Tokens, Reparaturen, Log-Fehler, Updates, Backups, Datenbank, Konfiguration prüfen, Marketplace. Grün = alles sauber, orange = offene Aufgabe, blau = Information; gestrichelte Kacheln zählen nicht zur Bewertung.</li><li><b>Jeder Button</b> öffnet zuerst ein Fenster mit Erklärung und Vorschau – geändert wird erst nach deiner Bestätigung.</li></ul><h3>Einstellungen: das ⚙️ Zahnrad</h3><p>Das Zahnrad oben rechts in der Pflege-Center-Box öffnet <b>KI-Zugriff</b> und <b>Prüfungen &amp; Ausnahmen</b> – jeweils mit dem aktuellen Stand.</p><div class="shots"><figure><img class="v-dk" src="img/de/care-settings.webp" alt="Einstellungen des Pflege-Centers" loading="lazy"><img class="v-lt" src="img/de/light/care-settings.webp" alt="Einstellungen des Pflege-Centers" loading="lazy"></figure></div></section>
+<section class="page md" id="reports"><h2>Reports</h2><p class="lead">Der Scan als Aufgabenliste. Befunde werden nach gemeinsamer Ursache gruppiert (eine Integration, die nicht läuft, statt dutzender nicht verfügbarer Entitäten) und nach Schwere sortiert.</p><div class="shots"><figure><img class="v-dk" src="img/de/reports.webp" alt="Reports" loading="lazy"><img class="v-lt" src="img/de/light/reports.webp" alt="Reports" loading="lazy"></figure></div><h3>Was geprüft wird</h3><div class="tbl"><table><thead><tr><th>Kategorie</th><th>Prüfungen</th></tr></thead><tbody><tr><td>🛡️ Sicherheit &amp; Datenschutz</td><td>Integrationen mit hohem Risiko, Apps mit weitreichenden Rechten, ungenutzte Tokens, Backup fehlt/veraltet, öffentliche Dateien in <code>/config/www</code></td></tr><tr><td>🔗 Defekte Verweise</td><td>Entitäten, die es nicht gibt, Integrationen, die nicht laufen, nicht verfügbare Entitäten</td></tr><tr><td>🤖 Automationen &amp; Skripte</td><td>ungültige Konfiguration, Fehler beim Ausführen, übersprungene Läufe, problematische Verweise (auch in Vorlagen und Trigger-IDs), ausgeschaltet, seit 90+ Tagen nicht ausgelöst</td></tr><tr><td>🧹 Ungenutzt &amp; verwaist</td><td>verwaiste Entitäten und Geräte, Datenleichen in der Datenbank</td></tr><tr><td>💾 Speicher &amp; Wartung</td><td>Speicher fast voll, Datenbank-Hotspots, Updates, fast leere Batterien</td></tr><tr><td>🧩 Konfiguration</td><td>Dashboards mit fehlenden Entitäten, Icons, Themes oder Links, gelöschte Benutzer, doppelte/fehlende Ressourcen, Energie-Dashboard, Bereichs-Sensoren, leere Bereiche/Etagen, ungenutzte Labels und Blueprints, Icon-Bibliothek fehlt</td></tr></tbody></table></div><h3>Ein Befund im Detail</h3><p>Diagnose mit Beobachtung und Vorgehen, „Warum &amp; Auswirkung“, betroffene Objekte (klickbar, mit Kopier-Button), Verlauf und technische Daten. <b>Direkt zur Lösung</b> führt zum Trace, zur Entität, zum Gerät oder zur Integration. Bei Automationen: <i>Jetzt testen</i> und <i>Ein/Ausschalten</i>.</p><div class="shots"><figure><img class="v-dk" src="img/de/finding.webp" alt="Befund im Detail" loading="lazy"><img class="v-lt" src="img/de/light/finding.webp" alt="Befund im Detail" loading="lazy"></figure></div><h3>Status eines Befunds</h3><div class="tbl"><table><thead><tr><th>Status</th><th>Bedeutung</th></tr></thead><tbody><tr><td>Offen</td><td>Neu oder weiter bestehend – zählt als offener Befund.</td></tr><tr><td>Erlaubt</td><td>Geprüft und bewusst akzeptiert – nicht mehr offen, wird aber bei jedem Scan weiter geprüft.</td></tr><tr><td>Zurückgestellt</td><td>Für 7/30/90 Tage beiseitegelegt, danach wieder offen, falls das Problem noch besteht.</td></tr><tr><td>Ausgeblendet</td><td>Ausgeblendet, bis du ihn wieder öffnest.</td></tr></tbody></table></div><div class="note n-info">Der Status wird nur in HA Percyta gespeichert – in Home Assistant ändert sich nichts. Ein behobenes Problem verlässt mit dem nächsten Scan jeden Status und steht unter <i>Zuletzt behoben</i>, samt Verlauf.</div></section>
+<section class="page md" id="checks"><h2>Prüfungen &amp; Ausnahmen</h2><p class="lead"><b>Pflege-Center › ⚙️ › Prüfungen &amp; Ausnahmen</b> – lege fest, was HA Percyta prüft. Alles Abgeschaltete oder Ausgenommene zählt nicht zum Pflegebedarf und gilt nicht als „behoben“. Wirkt ab dem nächsten Scan.</p><div class="shots"><figure><img class="v-dk" src="img/de/checks.webp" alt="Prüfungen" loading="lazy"><img class="v-lt" src="img/de/light/checks.webp" alt="Prüfungen" loading="lazy"></figure></div><h3>Ausnahmen: Etagen, Bereiche, Objekte</h3><p>Nimm ganze <b>Etagen</b> (mit allen Bereichen), <b>Bereiche</b> oder <b>einzelne Objekte</b> aus – Entitäten, Automationen, Geräte oder Dashboards, z. B. die Weihnachtsbeleuchtung. Entitäten, die nur über ihr Gerät in einem Bereich stecken, sind mit ausgenommen.</p><div class="shots"><figure><img class="v-dk" src="img/de/exceptions.webp" alt="Ausnahmen" loading="lazy"><img class="v-lt" src="img/de/light/exceptions.webp" alt="Ausnahmen" loading="lazy"></figure></div><h3>Icon-Bibliotheken</h3><p>Jedes Icon-Kürzel aus Dashboards und Entitäten-Einstellungen (<code>mdi:</code>, <code>phu:</code>, <code>hue:</code> …) mit Status: eingebaut, installiert, im Browser geladen oder nicht gefunden. HA Percyta findet Icon-Bibliotheken in <code>/config/www</code> (samt Marketplace/HACS) und <code>custom_components</code>; Bibliotheken, die der Browser geladen hat, gelten 30 Tage als installiert. Nimm eine ganze Bibliothek oder einzelne Icons aus – sie fallen dann aus <i>Icon-Bibliothek fehlt</i> und <i>Icon gibt es nicht</i> heraus.</p><div class="shots"><figure><img class="v-dk" src="img/de/icons.webp" alt="Icon-Bibliotheken" loading="lazy"><img class="v-lt" src="img/de/light/icons.webp" alt="Icon-Bibliotheken" loading="lazy"></figure></div><h3>Labels</h3><p>Objekte mit einem ignorierten Label werden bei keiner Prüfung bewertet (ein Label am Gerät gilt für seine Entitäten, ein Label am Bereich für alles darin). Dieselbe Einstellung wie die Label-Box unter Reports und in den Optionen der Integration – beim Speichern startet ein neuer Scan.</p><div class="shots"><figure><img class="v-dk" src="img/de/labels.webp" alt="Labels" loading="lazy"><img class="v-lt" src="img/de/light/labels.webp" alt="Labels" loading="lazy"></figure></div><div class="note n-info"><b>Ganz ohne Einstellung:</b> Deaktivierte Integrationen, Geräte und Entitäten werden nie bewertet. Schutz-Automationen (Wasser, Rauch, Gas, Alarm …) gelten nicht als „nie ausgelöst“.</div></section>
+<section class="page md" id="ai"><h2>KI-Zugriff</h2><p class="lead">HA Percyta bringt eigene KI-Werkzeuge als Schnittstelle <b>„HA Percyta“</b> mit (ab Home Assistant 2026.11). Dann einfach fragen: <i>„Starte einen Scan in Percyta“</i>, <i>„Was muss ich in meinem Home Assistant pflegen?“</i>, <i>„Wo wird light.kueche verwendet?“</i>.</p><div class="shots"><figure><img class="v-dk" src="img/de/ai.webp" alt="KI-Zugriff" loading="lazy"><img class="v-lt" src="img/de/light/ai.webp" alt="KI-Zugriff" loading="lazy"></figure></div><h3>Du entscheidest</h3><ul><li><b>Standardmäßig aus.</b> Ohne deine Freigabe bekommt keine KI ein Werkzeug.</li><li><b>Nur lesen</b> ist Standard. <b>Änderungen erlauben</b> schaltet zusätzlich frei: Scan starten, Befund-Status setzen, Integration neu laden, Entitäten deaktivieren, TTS-Cache leeren.</li><li><b>Jedes Werkzeug</b> lässt sich einzeln abschalten – das wirkt auch mitten im Gespräch.</li></ul><h3>Eine KI verbinden</h3><div class="cols2"><div class="box"><h3>🔌 KI-Programme (MCP)</h3><p>Programme, die das Model Context Protocol können, verbinden sich mit der Integration <b>Model Context Protocol Server</b> von Home Assistant. Mit ihrer Standard-Einstellung (alle KI-Werkzeuge) ist HA Percyta automatisch dabei.</p><p>Ab HA 2026.12 gibt es zusätzlich eine eigene Adresse nur mit den Werkzeugen von HA Percyta (nur für Administratoren):</p><div class="code"><button class="copy" type="button">Copy</button><pre><code>http://&lt;your-home-assistant&gt;:8123/api/mcp/ha_percyta</code></pre></div><p>So verbindest du ein Programm: <a href="https://www.home-assistant.io/integrations/mcp_server/">Anleitung des MCP-Servers</a>.</p></div><div class="box"><h3>💬 Assist (Gesprächsagent)</h3><p>Ein Gesprächsagent bekommt nur die KI-Werkzeuge, die bei ihm angehakt sind:</p><ol><li>Einstellungen › Geräte &amp; Dienste › deine KI-Integration (OpenAI, Google, Anthropic, Ollama …).</li><li>Zahnrad (Konfigurieren) am Gesprächsagenten.</li><li>Unter <i>KI-Werkzeuge</i> zusätzlich <b>HA Percyta</b> anhaken.</li></ol><p>Das klappt, wenn ein Administrator in der App oder im Browser schreibt. Sprachgeräte haben keinen Benutzer – dort lehnt Home Assistant die Anfrage ab. Für den Chat am besten einen eigenen Agenten nutzen.</p></div></div><div class="shots"><figure><img class="v-dk" src="img/de/ai-connect.webp" alt="So kommt die KI an HA Percyta" loading="lazy"><img class="v-lt" src="img/de/light/ai-connect.webp" alt="So kommt die KI an HA Percyta" loading="lazy"><figcaption>Die Seite zeigt, ob der MCP-Server eingerichtet ist und wo HA Percyta angehakt ist</figcaption></figure></div><h3>Immer so – egal was eingestellt ist</h3><ul><li>Secrets, API-Keys, Token-Werte und IP-Adressen bekommt eine KI nie – nur Anzahlen.</li><li>Nur angemeldete Administratoren; Löschen oder Entfernen gibt es über die KI nicht.</li><li>Jeder Aufruf – auch jeder abgewiesene Versuch – steht im Aktionen-Protokoll.</li><li>Die Sperre hält auch über die allgemeinen KI-Werkzeuge von Home Assistant (z. B. <i>call_action</i> im Set <i>Home Assistant</i>): <code>ha_percyta.scan</code>, der Scan-Knopf und die Intervall-Auswahl halten sich an diese Einstellungen; <code>ha_percyta.export</code> gibt es für eine KI nie.</li></ul><div class="note n-warn">Was das Set <i>Home Assistant</i> von Home Assistant sonst darf (Licht, Skripte, Neustart …), regelt Home Assistant. Soll eine KI nur an HA Percyta, nutze die eigene Adresse <code>/api/mcp/ha_percyta</code>.</div><h3>Die Werkzeuge</h3><div class="tbl"><table><thead><tr><th>Werkzeug</th><th>Was es tut</th><th>Art</th></tr></thead><tbody><tr><td><code>percyta_care_status</code></td><td>Pflegebedarf, Stufe, offene Aufgaben, „Das bringt am meisten“</td><td>liest</td></tr><tr><td><code>percyta_findings</code> · <code>percyta_finding_detail</code></td><td>Befunde auflisten (Filter) und ihre betroffenen Objekte</td><td>liest</td></tr><tr><td><code>percyta_search</code> · <code>percyta_where_used</code></td><td>alles durchsuchen; wo eine Entität genutzt wird</td><td>liest</td></tr><tr><td><code>percyta_integrations</code> · <code>percyta_apps</code></td><td>Risiko und Zugriffe – Secrets nur als Anzahl</td><td>liest</td></tr><tr><td><code>percyta_storage</code> · <code>percyta_unused</code></td><td>Speicher, Datenbank, Reste</td><td>liest</td></tr><tr><td><code>percyta_users_tokens</code></td><td>Benutzer und Tokens – nie Token-Werte, IDs oder IPs</td><td>liest</td></tr><tr><td><code>percyta_log_errors</code> · <code>percyta_recent_actions</code> · <code>percyta_scan_info</code></td><td>Log-Fehler, Aktionen-Protokoll, Scan-Status</td><td>liest</td></tr><tr><td><code>percyta_start_scan</code> · <code>percyta_set_finding_status</code></td><td>Scan starten, Befund-Status setzen</td><td>ändert</td></tr><tr><td><code>percyta_reload_integration</code> · <code>percyta_disable_entities</code></td><td>Integration neu laden, Entitäten deaktivieren</td><td>ändert</td></tr><tr><td><code>percyta_clear_tts_cache</code></td><td>TTS-Cache leeren</td><td>leert Cache</td></tr></tbody></table></div></section>
+<section class="page md" id="card"><h2>Dashboard-Card &amp; Badge</h2><p class="lead"><b>HA Percyta care center</b> (<code>custom:ha-percyta-card</code>) und <b>HA Percyta maintenance need</b> (<code>custom:ha-percyta-badge</code>) stehen im Karten-Dialog – ohne Ressource, ohne Installation.</p><div class="shots"><figure><img class="v-dk" src="img/de/card.webp" alt="Dashboard-Card und Badge" loading="lazy"><img class="v-lt" src="img/de/light/card.webp" alt="Dashboard-Card und Badge" loading="lazy"></figure></div><ul><li>Ring mit Pflegebedarf, Stufe, offenen Aufgaben, Fortschritt und „Das bringt am meisten“.</li><li>Kacheln mit offenen Aufgaben (oder allen Bereichen) – ein Tipp öffnet die passende Stelle in HA Percyta.</li><li>Benutzer ohne Admin-Rechte sehen Wert und Stufe.</li></ul><div class="code"><button class="copy" type="button">Copy</button><pre><code>type: custom:ha-percyta-card
+title: Pflege-Center     # optional
+tiles: open              # open | all | none
+show_top: true           # biggest gain
+hide_when_clean: false   # only show when there is something to do
+compact: false</code></pre></div><div class="code"><button class="copy" type="button">Copy</button><pre><code>type: custom:ha-percyta-badge</code></pre></div><div class="tbl"><table><thead><tr><th>Option</th><th>Werte</th><th>Bedeutung</th></tr></thead><tbody><tr><td><code>title</code></td><td>Text</td><td>eigener Titel</td></tr><tr><td><code>tiles</code></td><td><code>open</code> · <code>all</code> · <code>none</code></td><td>offene Aufgaben, alle Bereiche oder keine Kacheln</td></tr><tr><td><code>show_top</code></td><td><code>true</code> / <code>false</code></td><td>„Das bringt am meisten“ zeigen</td></tr><tr><td><code>hide_when_clean</code></td><td><code>true</code> / <code>false</code></td><td>Card ausblenden, wenn nichts zu tun ist</td></tr><tr><td><code>compact</code></td><td><code>true</code> / <code>false</code></td><td>kleinerer Ring und Kacheln</td></tr></tbody></table></div></section>
+<section class="page md" id="database"><h2>Datenbank-Werkzeuge</h2><p class="lead"><b>Datenbank (Recorder)</b> zeigt, welche Entitäten die Datenbank am meisten füllen. <b>Datenbank bearbeiten</b> nutzt nur offizielle Home-Assistant-Wege – und bietet vorher ein Backup an.</p><div class="shots"><figure><img class="v-dk" src="img/de/database.webp" alt="Datenbank" loading="lazy"><img class="v-lt" src="img/de/light/database.webp" alt="Datenbank" loading="lazy"></figure></div><div class="tbl"><table><thead><tr><th>Werkzeug</th><th>Was es tut</th></tr></thead><tbody><tr><td>🔁 Entität ersetzen</td><td>Gerätetausch: Die neue Entität übernimmt die ID der alten – Verlauf und Langzeitstatistik (z. B. Energie-Dashboard) laufen nahtlos weiter.</td></tr><tr><td>✏️ Umbenennen</td><td>Entität samt Verlauf und Statistik auf eine freie ID umbenennen.</td></tr><tr><td>🗑️ Daten löschen</td><td>Verlauf, Kurzzeit- und/oder Langzeitstatistik – alles oder nur älter als 7/30/90/365 Tage.</td></tr><tr><td>🧹 Bereinigen &amp; verkleinern</td><td>Reste entfernter Entitäten oder alte Daten löschen, danach die Datei verkleinern (Repack).</td></tr><tr><td>👻 Verwaiste Entitäten</td><td>Registry-Einträge entfernen, die keine Integration mehr liefert – optional samt Daten.</td></tr><tr><td>💾 Sicherungen</td><td>Geprüfte Kopie der SQLite-Datei (die letzten 2 bleiben) oder ein Home-Assistant-Backup.</td></tr><tr><td>📜 Protokoll</td><td>Wer hat wann was gemacht.</td></tr></tbody></table></div><div class="note n-warn">⚠️ Änderungen an der Datenbank sind dauerhaft. Jede Aktion bietet vorher ein Backup an (Standard) – klappt das Backup nicht, wird nichts geändert. Aktionen laufen als Hintergrund-Aufträge mit Live-Fortschritt und ausführlichem Protokoll; das Fenster darfst du schließen.</div></section>
+<section class="page md" id="security"><h2>Secrets &amp; Sicherheit</h2><p class="lead">HA Percyta findet die Zugangsdaten, die Integrationen beim Einrichten speichern – und hält sie geschützt.</p><div class="shots"><figure><img class="v-dk" src="img/de/secrets.webp" alt="Secrets" loading="lazy"><img class="v-lt" src="img/de/light/secrets.webp" alt="Secrets" loading="lazy"></figure></div><ul><li>Werte werden <b>immer auf dem Server maskiert</b> – Klartext landet nie in Scan-Daten, Bericht, Sensoren, Recorder oder Export.</li><li><b>Anzeigen / Kopieren</b> holt einen Wert per Klick – nur Admins, höchstens 10 pro Minute, jede Anfrage protokolliert (nie der Wert). Ein angezeigter Wert verschwindet nach 20 Sekunden.</li><li>Die Klartext-Anzeige lässt sich in den Optionen ganz abschalten.</li><li>Das Panel fügt Daten nie als HTML ein; Links aus Scan-Daten werden nur geöffnet, wenn sie interne HA-Pfade oder http(s) sind.</li><li>Supervisor-Aufrufe laufen über den Supervisor-Socket.</li></ul><div class="tbl"><table><thead><tr><th>Risikostufe</th><th>Bedeutung</th></tr></thead><tbody><tr><td>🟢 Niedrig</td><td>kein externer Zugriff, keine sensiblen Daten</td></tr><tr><td>🟡 Mittel</td><td>externer/Cloud-Zugriff, gespeicherte Secrets oder Systembezug</td></tr><tr><td>🔴 Hoch</td><td>GPS, Kamera oder Root-/System-/Supervisor-Zugriff</td></tr></tbody></table></div></section>
+<section class="page md" id="more"><h2>Marketplace, ESPHome &amp; mehr</h2><p class="lead">Werkzeuge für die Reste, die sich mit der Zeit ansammeln.</p><div class="shots"><figure><img class="v-dk" src="img/de/hacs.webp" alt="Marketplace / HACS" loading="lazy"><img class="v-lt" src="img/de/light/hacs.webp" alt="Marketplace / HACS" loading="lazy"></figure></div><ul><li><b>Marketplace (HACS):</b> Integrationen, die nicht eingerichtet sind, Cards, deren Typ nirgends vorkommt, Icon-Bibliotheken, deren Icons nicht genutzt werden – <i>Deinstallieren …</i> funktioniert wie im Marketplace. „Unklar“ gilt nie als ungenutzt.</li><li><b>ESPHome &amp; Build-Dateien:</b> Größe von Build-Ordnern, Toolchains und Caches – Build-Umgebung zurücksetzen oder Veraltetes entfernen.</li><li><b>TTS-Cache:</b> gespeicherte Ansagen leeren (<code>tts.clear_cache</code>).</li><li><b>Wichtige Fehler:</b> Fehler und kritische Meldungen aus dem System-Log mit Diagnose; quittieren, bis sie wieder auftreten.</li><li><b>Weitere Aktionen:</b> nicht verfügbare Entitäten deaktivieren oder entfernen, Integrationen neu laden, verwaiste Geräte entfernen, Tokens widerrufen, Automationen testen.</li></ul></section>
+<section class="page md" id="entities"><h2>Entitäten, Dienste &amp; Events</h2><p class="lead">Nutze HA Percyta in eigenen Automationen und Dashboards.</p><div class="tbl"><table><thead><tr><th>Entität</th><th>Inhalt</th></tr></thead><tbody><tr><td>Sensor <b>Pflegebedarf</b></td><td>Wert in %, Attribute: Stufe, offene Aufgaben, Fortschritt, „Das bringt am meisten“</td></tr><tr><td>Sensoren</td><td>Sicherheitsbefunde, offene Befunde, neue Befunde, Integrationen, Apps, API-Keys &amp; Secrets, ungenutzte Tokens, CPU, RAM, Speicher, freier Speicher, letzter/nächster Scan</td></tr><tr><td>Button <b>HA Percyta Scan starten</b></td><td>startet sofort einen Scan</td></tr><tr><td>Auswahl <b>Scan-Intervall</b></td><td>manuell / stündlich / täglich / wöchentlich / monatlich</td></tr></tbody></table></div><div class="tbl"><table><thead><tr><th>Dienst / Event</th><th>Beschreibung</th></tr></thead><tbody><tr><td><code>ha_percyta.scan</code></td><td>Scan ausführen – liefert Kennzahlen und den Pfad zum Bericht</td></tr><tr><td><code>ha_percyta.export</code></td><td>aktueller Bericht als Markdown (Antwort)</td></tr><tr><td><code>ha_percyta_new_findings</code></td><td>Event mit Art und Namen neuer Befunde</td></tr></tbody></table></div><div class="code"><button class="copy" type="button">Copy</button><pre><code>automation:
+  - alias: Percyta weekly scan
+    triggers:
+      - trigger: time
+        at: &quot;03:30:00&quot;
+    conditions:
+      - condition: time
+        weekday: sun
+    actions:
+      - action: ha_percyta.scan</code></pre></div><h3>Sprungadressen</h3><p>Direkt ins Panel verlinken, z. B. aus deinem Dashboard:</p><div class="tbl"><table><thead><tr><th>Adresse</th><th>Öffnet</th></tr></thead><tbody><tr><td><code>/ha_percyta_report#care</code></td><td>Pflege-Center</td></tr><tr><td><code>/ha_percyta_report#care:&lt;tile&gt;</code></td><td>eine Kachel im Pflege-Center</td></tr><tr><td><code>/ha_percyta_report#report:&lt;box&gt;</code></td><td>eine Box auf der Übersicht</td></tr><tr><td><code>/ha_percyta_report#ai</code> · <code>#checks</code></td><td>KI-Zugriff · Prüfungen &amp; Ausnahmen</td></tr></tbody></table></div></section>
+<section class="page md" id="troubleshooting"><h2>Fehlerbehebung</h2><div class="tbl"><table><thead><tr><th>Problem</th><th>Lösung</th></tr></thead><tbody><tr><td>Panel zeigt nach einem Update alte Daten</td><td>Home Assistant neu starten und das Browser-Fenster neu laden (Cache).</td></tr><tr><td>Keine KI-Werkzeuge verfügbar</td><td>Home Assistant 2026.11+ nötig; KI-Zugriff muss an sein; im Gesprächsagenten <i>HA Percyta</i> unter <i>KI-Werkzeuge</i> anhaken.</td></tr><tr><td>KI sagt, sie darf nur schauen</td><td>Unter KI-Zugriff <b>Änderungen erlauben</b> wählen – und das Werkzeug eingeschaltet lassen.</td></tr><tr><td>Sprachassistent klappt nicht mehr, seit HA Percyta angehakt ist</td><td>Sprachgeräte haben keinen Benutzer; HA Percyta braucht einen Administrator. Für den Chat einen eigenen Gesprächsagenten nutzen.</td></tr><tr><td>Icon-Bibliothek steht auf „nicht gefunden“</td><td>Ein Dashboard mit ihren Icons öffnen, danach HA Percyta – der Browser meldet die Bibliothek. Oder unter <i>Icon-Bibliotheken</i> ausnehmen.</td></tr><tr><td>Etwas ist gewollt, wird aber gemeldet</td><td>Befund auf <i>Erlaubt</i> setzen, ein Label oder eine Ausnahme unter <i>Prüfungen &amp; Ausnahmen</i> nutzen.</td></tr><tr><td>Datenbank-Datei ist nicht kleiner geworden</td><td>Gelöschte Zeilen geben Platz in der Datenbank frei; die Datei schrumpft mit <i>Bereinigen &amp; verkleinern</i> oder dem monatlichen Repack von Home Assistant.</td></tr><tr><td>Kopieren-Knopf tut nichts</td><td>Auf 1.3.0 aktualisieren – Kopieren klappt jetzt auch über <code>http://</code> ohne HTTPS.</td></tr></tbody></table></div></section>
+<section class="page md" id="credits"><h2>Credits</h2><ul><li>Einige Konfigurations-Prüfungen sind vom Community-Projekt <a href="https://github.com/frenck/spook">Spook</a> inspiriert; HA Percyta setzt sie eigenständig um.</li><li>Icons: <a href="https://pictogrammers.com/library/mdi/">Material Design Icons</a>, wie sie Home Assistant mitbringt.</li><li>Die Screenshots in dieser Doku zeigen erfundene Demo-Daten.</li></ul></section>
+<p class="noresult" id="noresult">Nichts gefunden.</p>
+<footer>
+  <span>HA Percyta v1.3.0 · von <a href="https://github.com/jayjojayson">jayjojayson</a></span>
+  <span><a href="https://github.com/jayjojayson/HA_Percyta">GitHub</a> · <a href="https://github.com/jayjojayson/HA_Percyta/blob/main/docs/CHANGELOG_de.md">Changelog</a> · <a href="https://github.com/jayjojayson/HA_Percyta/issues">Issues</a></span>
+</footer>
+</div>
+</main>
+<div class="lb" id="lb"><img alt=""></div>
+<script>
+(() => {
+  const store = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* privat */ } };
+  document.getElementById('themebtn').addEventListener('click', () => {
+    const dark = document.documentElement.getAttribute('data-theme') !== 'dark';
+    if (dark) document.documentElement.setAttribute('data-theme', 'dark'); else document.documentElement.removeAttribute('data-theme');
+    store('hp-doc-theme', dark ? 'dark' : 'light');
+  });
+  const ll = document.getElementById('langlink');
+  ll.addEventListener('click', (e) => { e.preventDefault(); store('hp-doc-lang', 'en'); location.href = ll.getAttribute('href') + location.hash; });
+  if ('de' === 'de') store('hp-doc-lang', 'de');
+  document.querySelectorAll('.copy').forEach((b) => b.addEventListener('click', () => {
+    const t = b.parentElement.querySelector('code').innerText;
+    const done = () => { b.textContent = 'Kopiert'; setTimeout(() => { b.textContent = 'Kopieren'; }, 1400); };
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(done).catch(() => {});
+    else { const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); done(); } catch (e) {} ta.remove(); }
+  }));
+  document.querySelectorAll('.copy').forEach((b) => { b.textContent = 'Kopieren'; });
+  const lb = document.getElementById('lb'), lbi = lb.querySelector('img');
+  document.querySelectorAll('.shots img, .hero-img img').forEach((i) => i.addEventListener('click', () => { lbi.src = i.src; lbi.alt = i.alt; lb.classList.add('open'); }));
+  lb.addEventListener('click', () => lb.classList.remove('open'));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') lb.classList.remove('open'); });
+  document.querySelectorAll('.nav a').forEach((a) => a.addEventListener('click', () => document.body.classList.remove('nav-open')));
+  // Suche: Abschnitte und Navigation filtern
+  const q = document.getElementById('q'), secs = [...document.querySelectorAll('section.page')];
+  const navs = [...document.querySelectorAll('.nav a[data-k]')];
+  secs.forEach((s) => { s.dataset.text = s.innerText.toLowerCase(); });
+  q.addEventListener('input', () => {
+    const s = q.value.trim().toLowerCase();
+    let n = 0;
+    secs.forEach((x) => { const hit = !s || x.dataset.text.includes(s); x.classList.toggle('hide', !hit); if (hit) n++; });
+    navs.forEach((a) => { const sec = document.getElementById(a.getAttribute('href').slice(1)); a.classList.toggle('hide', !!s && sec && sec.classList.contains('hide')); });
+    document.getElementById('noresult').style.display = n ? 'none' : 'block';
+    document.querySelector('.hero').style.display = s ? 'none' : '';
+  });
+  const links = new Map([...document.querySelectorAll('.nav a')].map((a) => [a.getAttribute('href').slice(1), a]));
+  const io = new IntersectionObserver((en) => en.forEach((e) => {
+    if (!e.isIntersecting) return;
+    links.forEach((a) => a.classList.remove('on'));
+    const a = links.get(e.target.id);
+    if (a) { a.classList.add('on'); a.scrollIntoView({ block: 'nearest' }); }
+  }), { rootMargin: '-15% 0px -75% 0px' });
+  document.querySelectorAll('section[id]').forEach((s) => io.observe(s));
+})();
+</script>
+</body>
+</html>

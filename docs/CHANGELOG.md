@@ -26,6 +26,7 @@ Older versions: see the [GitHub releases](https://github.com/jayjojayson/HA_Perc
 - The AI understands **“Percyta”** as a short name too (e.g. *“Run a scan in Percyta”*, *“Let Percyta run a scan”*).
 - **Care center trend** is larger; hovering (or tapping) shows the value and time of each scan.
 - The **care center box on the overview** no longer shows *Last Percyta backup* and *Database* – both are in the care center and in their own box on the overview.
+- **Documentation website** (English & German, light/dark) with screenshots of every area: https://jayjojayson.github.io/HA_Percyta/
 - Jump addresses for the panel: `/ha_percyta_report#care`, `#care:<tile>`, `#report:<box>`, `#ai`, `#checks`.
 
 ### ⚠️ Notes

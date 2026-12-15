@@ -26,6 +26,7 @@ Alle wichtigen Änderungen an **HA Percyta**. English version: [CHANGELOG.md](CH
 - Die KI versteht auch den Kurznamen **„Percyta“** (z. B. *„Starte einen Scan in Percyta“*, *„Lass Percyta einen Scan ausführen“*).
 - **Verlauf im Pflege-Center** ist größer; beim Darüberfahren (oder Antippen) erscheinen Wert und Zeitpunkt jedes Scans.
 - Die **Pflege-Center-Box auf der Übersicht** zeigt *Letzte Percyta-Sicherung* und *Datenbank* nicht mehr – beides gibt es im Pflege-Center und als eigene Box auf der Übersicht.
+- **Dokumentations-Seite** (Deutsch & Englisch, hell/dunkel) mit Screenshots aller Bereiche: https://jayjojayson.github.io/HA_Percyta/de.html
 - Sprungadressen für das Panel: `/ha_percyta_report#care`, `#care:<Kachel>`, `#report:<Box>`, `#ai`, `#checks`.
 
 ### ⚠️ Hinweise

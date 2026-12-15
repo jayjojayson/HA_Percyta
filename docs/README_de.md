@@ -16,6 +16,8 @@
   <a href="../README.md"><img src="https://img.shields.io/badge/language-English-blue.svg" alt="English"></a>
 </p>
 
+<p align="center"><a href="https://jayjojayson.github.io/HA_Percyta/de.html"><b>📖 Dokumentation</b></a> – alles zu HA Percyta mit Screenshots (Deutsch &amp; Englisch)</p>
+
 **Integration für Home Assistant** – scannt **lokal** alle Integrationen, Apps,
 Custom-Cards, Blueprints, Benutzer, Tokens sowie gespeicherte API-Keys/Secrets und
 bewertet die System-Zugriffe (GPS, Kamera, Root/Supervisor …). Seit **v1.1.x** werden
